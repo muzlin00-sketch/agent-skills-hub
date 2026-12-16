@@ -1,0 +1,57 @@
+# 每台机器自己的配置（路径、能力、账号）：只提交结构与模板，不提交取值。
+# 显式放行的四类：
+#   config/registry.json      环境变量与本机配置的唯一真相源
+#   config/*.schema.json      两份 Schema（注册表结构 / 本机配置结构）
+#   config/local.example.json 由注册表派生的本机配置模板（不含 secrets.*）
+#   config/env.example        由注册表派生的环境变量清单（敏感项默认注释）
+config/*
+!config/registry.json
+!config/*.schema.json
+!config/local.example.json
+!config/env.example
+
+# 依赖与临时产物
+node_modules/
+*.tmp
+.scratch/
+
+# 审计/审查产物：一次性的分析报告与中间材料，自述不入库，需要时在本机看。
+artifacts/
+
+# 系统垃圾文件
+.DS_Store
+Thumbs.db
+
+# 本机私有技能（含真实项目名/域名/凭据）：只在私人主机保留文件，不进共享仓库、不装工作机。
+# 命名约定：私人技能目录不进本仓库；确需在本机保留文件的，在这里逐行列出 skills/<name>/。
+# 判定与守卫见 tools/lib/skill-classify.mjs 与 skills/skill-governance/SKILL.md。
+# 当前仓库内没有人依赖此块——工作电脑不保留私人技能，列在这里是为防止将来误加。
+
+# 技能运行期的本机私有注册表：角色名、参考音目录与文件名因机器而异，共享仓库只带同结构模板 refs.example.json。
+# 缺失 refs.json 时 loadRefs() 退回模板并提示，不崩。
+# 路径随代码位置走：ref-resolver.mjs 从 tools/voice/scripts/ 读 refs.json。
+tools/voice/scripts/refs.json
+
+# Python 字节码与测试缓存：都是可再生成的编译/运行产物，任何平台都该忽略。
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 编辑器与 Office 的临时备份/锁文件：随本机进程产生，不是资料。
+*.bak
+~$*
+
+# 归档区：淘汰资料的本地留档，用于可逆恢复，不参与共享与同步。
+# 需要查历史处置依据时在本机看；换机或对端不需要这些副本。
+_废案/
+
+# 私人项目的资料只留本机：整篇写私人项目环境、进度、内部结构的文档不进共享仓库。
+# 用固定前缀约定（约定写在 knowledge/知识库/通用类/知识库维护规范.md），而不是逐个列项目名——
+# 列名字等于把私人项目名写进共享仓库，还会随新项目增长漏项。
+knowledge/知识库/**/private-*.md
+
+# 运维归档脚本（含真实域名与项目路径，属本机私有；需要时从历史捞回）
+tools/ops/_archive/
+*.bak-*
+# 依赖私人技能 hk-tunnel-ops 的本机运维工具，不进共享仓库
+tools/ops/check-tunnel-health.mjs

@@ -1,0 +1,4 @@
+interface:
+  display_name: "设备识别"
+  short_description: "识别当前是哪台设备，并把「开发主机」这类名称解析成可连的地址与账号"
+  default_prompt: "使用 $host-detect 先确认本机是哪台设备，再把目标设备名称解析成连接端点，不靠别名或地址推断。"

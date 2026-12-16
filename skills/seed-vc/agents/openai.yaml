@@ -1,0 +1,4 @@
+interface:
+  display_name: "Seed-VC 音色转换"
+  short_description: "本地录音换音色、歌声转换与模型状态检查"
+  default_prompt: "用这段参考音色把我这版录音换个音色，先确认本机 Seed-VC 能用。"

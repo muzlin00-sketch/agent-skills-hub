@@ -1,0 +1,4 @@
+# 本机隧道地址变量表：含真实服务器地址、内网目标与私钥文件名，只存本地，绝不入库。
+# 模板见 tunnels.local.example.json（复制到 ~/.agents/local/ops/tunnels.local.json 后填真实值）。
+# 放在本目录而非仓库根：作用域就是这套隧道工具，不会误伤别处可能出现的同名文件。
+tunnels.local.json

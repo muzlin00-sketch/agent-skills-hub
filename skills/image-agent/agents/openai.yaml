@@ -1,0 +1,4 @@
+interface:
+  display_name: "技能子代理（图片生成）"
+  short_description: "统一模型选型、提示词、生成下载和图片验收流程"
+  default_prompt: "使用 $image-agent 按用途选择模型和参考职责，在授权范围生成并核验图片。"

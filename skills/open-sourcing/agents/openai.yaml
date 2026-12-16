@@ -1,0 +1,4 @@
+interface:
+  display_name: "开源发布前准备"
+  short_description: "私有项目转公开前的脱敏、许可与发布规范检查"
+  default_prompt: "使用 $open-sourcing 检查这个项目的密钥与隐私泄漏，按规范准备公开发布。"

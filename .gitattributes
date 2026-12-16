@@ -1,0 +1,27 @@
+# 统一换行：仓库内文本一律 LF，避免开发主机（Windows，core.autocrlf=true）检出成 CRLF
+# 后与 mac 侧逐字节不一致、也让 check/回归快照出现假差异。
+* text=auto eol=lf
+
+# 二进制：不做换行与文本合并
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.pdf  binary
+*.zip  binary
+*.mp4  binary
+*.wav  binary
+*.mp3  binary
+*.woff  binary
+*.woff2 binary
+
+# Windows 脚本用 CRLF 更友好，但保持与其它平台一致（PowerShell 两种都吃）
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# PowerShell 5.1（Windows 默认）按 ANSI/GBK 读无 BOM 的脚本，UTF-8 中文注释会变成乱码，
+# 注释里的引号、括号会一并被当成代码，报出莫名其妙的语法错。带 BOM 才能稳定按 UTF-8 解。
+*.ps1 text eol=crlf working-tree-encoding=UTF-8

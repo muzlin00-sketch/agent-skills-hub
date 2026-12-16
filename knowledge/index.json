@@ -1,0 +1,1728 @@
+{
+  "version": 1,
+  "updated": "2026-12-16",
+  "note": "跨领域资料库唯一机器索引。人类入口 README.md 由 tools/gen-readme.mjs 从本文件生成，不要手工改 README。path 一律相对 ~/.agents，用正斜杠；仓库外文件用 external://<root>/<相对路径>，root 映射写在各自机器的 `~/.agents/config/local.json` 的 roots.<name>。每条资料包含 summary（中文用途简述）和 role（navigation/current/reference/history/project）用于导航分组；新增资料必须登记（tools/check.mjs 会报未登记文件）。",
+  "kinds": {
+    "method": "跨项目方法论（怎么做）",
+    "spec": "规范/口径（必须遵守）",
+    "dataset": "结构化数据（登记表、清单、映射）",
+    "case": "项目实例与复盘",
+    "log": "过程记录/调参日志（不得当规范引用）"
+  },
+  "authorities": {
+    "canonical": "权威版本，冲突以此为准",
+    "implementation": "实现细节，跟代码走",
+    "process": "过程记录，仅作背景"
+  },
+  "items": [
+    {
+      "id": "video.spec.seedance-multishot",
+      "domain": "video",
+      "kind": "spec",
+      "title": "Seedance 2.5 即梦官方：30 秒一条多镜头与参考素材纪律",
+      "path": "knowledge/知识库/内容制作类/Seedance即梦-多镜头与参考素材.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-19",
+      "tags": [
+        "Seedance",
+        "即梦",
+        "多镜头",
+        "参考素材",
+        "上限"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent"
+      ],
+      "source": "local",
+      "category": "内容制作类",
+      "summary": "即梦官方 Seedance 2.5 一条生成 25-30 秒多镜头的参考素材摆法与提示词纪律，含时长与参考图张数上限；与 H3 六段式模板是两套做法，不要混用。",
+      "role": "reference"
+    },
+    {
+      "id": "3d.method.overview",
+      "domain": "3d",
+      "kind": "method",
+      "title": "3D / Blender 领域地图（MCP 驱动、资产导入、导出、显存与坑）",
+      "path": "knowledge/知识库/内容制作类/3d-领域地图.md",
+      "scope": "shared",
+      "owner": "blender-mcp",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-09-19",
+      "tags": [
+        "3D",
+        "Blender",
+        "MCP",
+        "资产导入",
+        "GLB",
+        "FBX"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "blender-mcp",
+        "image-agent",
+        "video-gen-agent"
+      ],
+      "source": "migrated",
+      "category": "内容制作类",
+      "summary": "用于快速了解3D / Blender 领域地图的资料范围、入口和分流关系；需要选择相关工具或查找该领域资料时先阅读。",
+      "role": "navigation"
+    },
+    {
+      "id": "3d.spec.blender-mcp-tools",
+      "domain": "3d",
+      "kind": "spec",
+      "title": "Blender MCP 工具清单（31 个工具的实测必填/可选参数，按用途分组）",
+      "path": "knowledge/知识库/内容制作类/Blender-MCP工具清单.md",
+      "scope": "skill",
+      "owner": "blender-mcp",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-09-19",
+      "tags": [
+        "Blender",
+        "MCP",
+        "工具清单",
+        "参数"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "blender-mcp"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "用于约束Blender MCP 工具清单相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。",
+      "role": "reference"
+    },
+    {
+      "id": "3d.case.blender-mcp-pitfalls",
+      "domain": "3d",
+      "kind": "case",
+      "title": "Blender MCP 避坑清单（连接/执行/场景/超时/版本/安全，含证据等级与本机实测）",
+      "path": "knowledge/知识库/内容制作类/Blender-MCP避坑清单.md",
+      "scope": "skill",
+      "owner": "blender-mcp",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-09-19",
+      "tags": [
+        "Blender",
+        "MCP",
+        "避坑",
+        "排障",
+        "CVE"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "blender-mcp"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "用于记录Blender MCP 避坑清单中的具体案例、实测经验和问题处理结果；遇到类似情况或需要复盘时阅读。",
+      "role": "reference"
+    },
+    {
+      "id": "voice.spec.indextts2-api",
+      "domain": "voice",
+      "kind": "spec",
+      "title": "IndexTTS2 API 参数与诊断细节",
+      "path": "knowledge/知识库/内容制作类/IndexTTS2-API参数与诊断.md",
+      "scope": "shared",
+      "owner": "voice-direction",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-09-01",
+      "tags": [
+        "API",
+        "参数",
+        "排障"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "用于约束IndexTTS2 API 参数与诊断细节相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。",
+      "role": "reference"
+    },
+    {
+      "id": "content.voice.indextts2-api",
+      "domain": "content",
+      "category": "内容制作类",
+      "kind": "spec",
+      "title": "IndexTTS2 接口参考（/tts 18 参数与向量注入）",
+      "path": "knowledge/知识库/内容制作类/IndexTTS2接口参考.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-23",
+      "tags": [
+        "语音",
+        "IndexTTS2",
+        "接口",
+        "参数"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction"
+      ],
+      "source": "session",
+      "summary": "IndexTTS2 的 /tts 接口 18 个位置参数固定顺序、向量模式注入写法与常见失败分支。",
+      "role": "current"
+    },
+    {
+      "id": "shared.spec.blender-mcp-详细操作",
+      "domain": "production",
+      "category": "内容制作类",
+      "kind": "spec",
+      "title": "Blender MCP 详细操作指南",
+      "path": "knowledge/知识库/内容制作类/blender-mcp-详细操作.md",
+      "scope": "skill",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "内容制作类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "用于记录Blender MCP 详细操作指南的完整操作步骤、检查点和历史上下文；需要复现或追溯该技能时阅读，本文是当前在用的详细操作手册。",
+      "role": "reference"
+    },
+    {
+      "id": "content.spec.editorial-contract-source",
+      "domain": "content",
+      "category": "内容制作类",
+      "kind": "spec",
+      "title": "面向读者的文档编辑约定（仓库源版）",
+      "path": "knowledge/知识库/内容制作类/document-editing/editorial-contract.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-12",
+      "tags": [
+        "编辑",
+        "成稿",
+        "事实与推测",
+        "飞书"
+      ],
+      "supersedes": null,
+      "related_skills": [],
+      "source": "repo-import:legacy-pool",
+      "summary": "仓库侧原文：编辑时忠于用户信息、推测保持推测、正文独立可读、操作说明与正文分开。本机扩写后的 canonical 版本见 content.spec.editorial-contract（编辑契约）。",
+      "role": "reference"
+    },
+    {
+      "id": "content.spec.feishu-api-lessons",
+      "domain": "content",
+      "category": "内容制作类",
+      "kind": "spec",
+      "title": "飞书文档编辑的执行经验",
+      "path": "knowledge/知识库/内容制作类/document-editing/feishu-api-lessons.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-12",
+      "tags": [
+        "飞书",
+        "lark",
+        "文档编辑",
+        "快照",
+        "局部更新"
+      ],
+      "supersedes": null,
+      "related_skills": [],
+      "source": "repo-import:legacy-pool",
+      "summary": "lark-cli 文档读写接口优先、快照与局部更新、资源块保留、失败先查远端再重试、Windows 参数转义等执行经验。",
+      "role": "reference"
+    },
+    {
+      "id": "shared.spec.image-agent-详细操作",
+      "domain": "production",
+      "category": "内容制作类",
+      "kind": "spec",
+      "title": "图片生成代理详细操作指南",
+      "path": "knowledge/知识库/内容制作类/image-agent-详细操作.md",
+      "scope": "skill",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "内容制作类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "图片生成代理的调用手册：参数速查、模型选择（按实时目录读、型号只作当期示例）、密钥与 Base URL 解析、异步任务轮询与续查、结果下载与扩展名处理、比例/档位实测、评审走原生 subagent（按插件授权池选模型）、常见问题与清理卫生。",
+      "role": "reference"
+    },
+    {
+      "id": "shared.spec.keyshot-pipeline-详细操作",
+      "domain": "production",
+      "category": "内容制作类",
+      "kind": "spec",
+      "title": "关键镜头 CG 管线详细操作指南",
+      "path": "knowledge/知识库/内容制作类/keyshot-pipeline-详细操作.md",
+      "scope": "skill",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "内容制作类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "关键镜头 CG 管线的阶段级操作手册：模型分工（当期示例）、资产分析与参考图纪律、构图/升维/降维各阶段操作（提示词按镜头撰写）、降维底图硬约束、门禁与止损、连续画面派生、母版先行、统一空间站位、棋盘立绘、九宫格与评审经验。",
+      "role": "reference"
+    },
+    {
+      "id": "image.spec.keyshot-templates",
+      "domain": "image",
+      "kind": "spec",
+      "title": "关键镜头 CG 判据与案例（三阶段判据 / 例外 / 母版与空间站位 / 实测经验）",
+      "path": "knowledge/知识库/内容制作类/关键镜头CG判据与案例.md",
+      "scope": "skill",
+      "owner": "keyshot-pipeline",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "关键镜头",
+        "CG",
+        "画风迁移",
+        "门禁",
+        "母版",
+        "空间站位"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "keyshot-pipeline",
+        "image-agent",
+        "video-gen-agent"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "关键镜头 CG 的判据页：提示词按镜头撰写不套模板、三阶段判据与例外（升维/降维/文字静物）、降维必须以升维产物为底图、门禁不依赖单一判官（判官走原生 subagent（按授权池选模型）、换型号即换度量衡须重算基线）、母版先行与统一空间站位、带条件的实测经验与存量图批量修复；撰写指南在 keyshot-pipeline/references/prompt-writing.md。",
+      "role": "reference"
+    },
+    {
+      "id": "narrative.spec.writing-standards",
+      "domain": "narrative",
+      "kind": "spec",
+      "title": "出版级写文审阅标准（结构 / 文笔 / AI 味）",
+      "path": "knowledge/知识库/内容制作类/出版级写文审阅标准.md",
+      "scope": "skill",
+      "owner": "writing-review",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "审阅",
+        "AI味",
+        "文笔"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "writing-review"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "用于约束出版级写文审阅标准相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。",
+      "role": "reference"
+    },
+    {
+      "id": "voice.method.ref-engineering",
+      "domain": "voice",
+      "kind": "method",
+      "title": "参考音工程：素材量化筛选 / 拼接 / 变调 / 审计",
+      "path": "knowledge/知识库/内容制作类/参考音工程.md",
+      "scope": "shared",
+      "owner": "voice-direction",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-10-16",
+      "tags": [
+        "参考音",
+        "音色",
+        "变调",
+        "ffmpeg",
+        "素材筛选"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction"
+      ],
+      "source": "migrated",
+      "category": "内容制作类",
+      "summary": "用于说明参考音工程：素材量化筛选 / 拼接 / 变调 / 审计的通用方法、流程和判断依据；遇到相应任务或需要选择执行路径时阅读。",
+      "role": "reference"
+    },
+    {
+      "id": "content.voice.reference-selection",
+      "domain": "content",
+      "category": "内容制作类",
+      "kind": "method",
+      "title": "参考音频与情绪制作记录",
+      "path": "knowledge/知识库/内容制作类/参考音频与情绪制作记录.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-11-23",
+      "tags": [
+        "语音",
+        "参考音频",
+        "制作记录"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction"
+      ],
+      "source": "session",
+      "summary": "参考音频规格与情绪制作流程的原始记录，配合 IndexTTS2 工作流使用。",
+      "role": "current"
+    },
+    {
+      "id": "narrative.method.overview",
+      "domain": "narrative",
+      "kind": "method",
+      "title": "叙事/剧本领域地图（文档体系 + 防吃书校验 + 与配音/美术接口）",
+      "path": "knowledge/知识库/内容制作类/叙事剧本领域地图.md",
+      "scope": "shared",
+      "owner": "writing-review",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-09-19",
+      "tags": [
+        "叙事",
+        "剧本",
+        "一致性校验",
+        "领域地图"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "writing-review",
+        "doc-wording-calibration"
+      ],
+      "source": "migrated",
+      "category": "内容制作类",
+      "summary": "用于快速了解叙事/剧本领域地图的资料范围、入口和分流关系；需要选择相关工具或查找该领域资料时先阅读。",
+      "role": "navigation"
+    },
+    {
+      "id": "image.method.overview",
+      "domain": "image",
+      "kind": "method",
+      "title": "图片生成领域地图（选型/提示词/三阶段CG/抠像/接入 的路由）",
+      "path": "knowledge/知识库/内容制作类/图片生成领域地图.md",
+      "scope": "shared",
+      "owner": "image-agent",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-16",
+      "tags": [
+        "图片生成",
+        "领域地图",
+        "流程"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "image-agent",
+        "keyshot-pipeline"
+      ],
+      "source": "migrated",
+      "category": "内容制作类",
+      "summary": "图片生成领域地图：按“选模型 / 写提示词 / 控密度 / 查案例 / 做关键镜头 CG / 调用出图 / 抠像 / 转视频”分流到对应条目，并给出管线视角（母版 → 构图 → 升维 → 降维 → 组合门禁）与跨项目铁律（母版先行、降维须以升维产物为底图、判官分只作诊断）。",
+      "role": "navigation"
+    },
+    {
+      "id": "voice.method.delivery-design",
+      "domain": "voice",
+      "kind": "method",
+      "title": "念法设计：代入法 / 停顿改写 / 多 take 择优 / 验收",
+      "path": "knowledge/知识库/内容制作类/念法设计.md",
+      "scope": "shared",
+      "owner": "voice-direction",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-09-19",
+      "tags": [
+        "念法",
+        "停顿",
+        "情绪向量",
+        "take择优",
+        "ASR复核"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction"
+      ],
+      "source": "migrated",
+      "category": "内容制作类",
+      "summary": "用于说明念法设计：代入法 / 停顿改写 / 多 take 择优 / 验收的通用方法、流程和判断依据；遇到相应任务或需要选择执行路径时阅读。",
+      "role": "reference"
+    },
+    {
+      "id": "voice.method.emotion-palette",
+      "domain": "voice",
+      "kind": "method",
+      "title": "8 维情绪调色表（IndexTTS2 向量）",
+      "path": "knowledge/知识库/内容制作类/情绪调色表.md",
+      "scope": "skill",
+      "owner": "voice-direction",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-09-01",
+      "tags": [
+        "情绪向量",
+        "调色"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "用于说明8 维情绪调色表的通用方法、流程和判断依据；遇到相应任务或需要选择执行路径时阅读。",
+      "role": "reference"
+    },
+    {
+      "id": "matting.method.overview",
+      "domain": "matting",
+      "kind": "method",
+      "title": "抠像与后处理领域地图（透明PNG / 绿幕mp4 / 批量视频）",
+      "path": "knowledge/知识库/内容制作类/抠像与后处理领域地图.md",
+      "scope": "shared",
+      "owner": "image-agent",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-10-16",
+      "tags": [
+        "抠像",
+        "BiRefNet",
+        "绿幕",
+        "透明PNG"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "image-agent",
+        "video-gen-agent"
+      ],
+      "source": "migrated",
+      "category": "内容制作类",
+      "summary": "用于快速了解抠像与后处理领域地图的资料范围、入口和分流关系；需要选择相关工具或查找该领域资料时先阅读。",
+      "role": "navigation"
+    },
+    {
+      "id": "image.case.experience",
+      "domain": "image",
+      "kind": "case",
+      "title": "生图实测经验库（模型分工矩阵 / 画风路线 / 三阶段设定图 / UI 资产专项）",
+      "path": "knowledge/知识库/内容制作类/生图实测经验库.md",
+      "scope": "skill",
+      "owner": "image-agent",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "经验",
+        "分工矩阵",
+        "画风路线",
+        "UI资产"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "image-agent",
+        "keyshot-pipeline"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "生图实测案例库：模型分工矩阵、画风路线（当期目标画风示例）、三阶段设定图流程、提示词铁律、UI/图标资产专项、图表横评、评审走原生 subagent（按插件授权池选模型，换判官型号须重算基线）与翻车记录；条目各自标日期，分数/阈值/型号属当期观察。",
+      "role": "reference"
+    },
+    {
+      "id": "image.spec.prompting",
+      "domain": "image",
+      "kind": "spec",
+      "title": "生图提示词范式（GPT 简洁直白 / Gemini 自然语言 brief）+ 反模式",
+      "path": "knowledge/知识库/内容制作类/生图提示词范式.md",
+      "scope": "skill",
+      "owner": "image-agent",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-01",
+      "tags": [
+        "提示词",
+        "反模式"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "image-agent"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "生图提示词的两套范式（GPT 系简洁直白 / Gemini 系自然语言 brief，只示范措辞倾向）、反模式清单（含“套模板”）、编辑与图生图写法、迭代工作流；含“描述意图与约束、不套模板、工艺词不进正面目标”的现行取向与判据页指针。",
+      "role": "reference"
+    },
+    {
+      "id": "image.spec.model-selection",
+      "domain": "image",
+      "kind": "spec",
+      "title": "生图模型选型与社区弱项（2026-08 快照；型号以实时目录为准）",
+      "path": "knowledge/知识库/内容制作类/生图模型选型.md",
+      "scope": "skill",
+      "owner": "image-agent",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "模型选型",
+        "生图"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "image-agent",
+        "keyshot-pipeline"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "生图模型的社区实测定位与弱项（以 2026-08 当期 4 个主力型号为例）、档位与像素映射、来源清单；型号与默认一律以 image_call.mjs --list-models 的实时目录与当期授权为准，本文只留选型判据与历史快照。",
+      "role": "reference"
+    },
+    {
+      "id": "content.method.research-film-breakdown",
+      "domain": "content",
+      "category": "内容制作类",
+      "kind": "method",
+      "title": "科研宣传片分段制作（字数核算 → 分段切点 → 自包含文档 → 配图路径 → 模型选型）",
+      "path": "knowledge/知识库/内容制作类/科研宣传片分段制作.md",
+      "scope": "shared",
+      "owner": "research-film-production",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-21",
+      "tags": [
+        "宣传片",
+        "分镜",
+        "分段",
+        "字数核算",
+        "配图",
+        "图像模型",
+        "交付结构",
+        "旁白"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "research-film-production",
+        "image-agent",
+        "video-gen-agent",
+        "subagent-dispatch"
+      ],
+      "source": "session",
+      "summary": "把口播稿转成分段视频描述与关键画面配图的完整做法：播读字数核算与帧对齐、四类切点处理、每段自包含文档结构、配图路径判据（实拍/程序绘制/图像模型/界面）、提示词正向写法与禁令分工、多模型横评方法与偏差类型、迭代修正清单、交付目录与文档口径、踩坑清单。参数为参考值，按项目条件调整。",
+      "role": "current"
+    },
+    {
+      "id": "content.spec.editorial-contract",
+      "domain": "content",
+      "category": "内容制作类",
+      "kind": "spec",
+      "title": "编辑契约（面向读者的文档编辑约定）",
+      "path": "knowledge/知识库/内容制作类/编辑契约.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-11-04",
+      "tags": [
+        "编辑",
+        "成稿",
+        "事实与推测",
+        "载体分治"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "prompt-rewriter",
+        "writing-review"
+      ],
+      "source": "session",
+      "summary": "把用户材料整理成成稿时的判断口径：忠于信息不擅加核实意见、推测保持推测、正文独立可读、操作说明与正文分开、带媒体文档先保承载关系。",
+      "role": "current"
+    },
+    {
+      "id": "video.spec.prompt-template",
+      "domain": "video",
+      "kind": "spec",
+      "title": "视频提示词写法（按镜头/段落撰写 / H3 三核心字段通道格式 / [Shot N] 分段 / 镜头运动）",
+      "path": "knowledge/知识库/内容制作类/视频提示词模板.md",
+      "scope": "skill",
+      "owner": "video-gen-agent",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-01",
+      "tags": [
+        "提示词",
+        "分段",
+        "镜头运动",
+        "I2VA",
+        "FL2VA",
+        "Ref2VA"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "视频提示词写法：按镜头/段落写清主体、动作、运镜、节奏与约束，再按 H3 三核心字段（通道格式）落位，模板只作信息清单；含首行对齐指令、[Shot N] 分段与切镜、镜头运动=类型+幅度+速度、说话人/对白/画面文字与参考职责写法。",
+      "role": "reference"
+    },
+    {
+      "id": "voice.case.context-recipes",
+      "domain": "voice",
+      "kind": "case",
+      "title": "语境配方库（冷嘲/幽怨/疑惑等实配样本）",
+      "path": "knowledge/知识库/内容制作类/语境配方库.md",
+      "scope": "skill",
+      "owner": "voice-direction",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-09-01",
+      "tags": [
+        "配方",
+        "语境"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "用于记录语境配方库中的具体案例、实测经验和问题处理结果；遇到类似情况或需要复盘时阅读。",
+      "role": "reference"
+    },
+    {
+      "id": "content.voice.troubleshooting",
+      "domain": "content",
+      "category": "内容制作类",
+      "kind": "method",
+      "title": "语音排障清单（远程直连与本地 worker 边界）",
+      "path": "knowledge/知识库/内容制作类/语音排障清单.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-11-23",
+      "tags": [
+        "语音",
+        "排障",
+        "worker",
+        "远程直连"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction"
+      ],
+      "source": "session",
+      "summary": "语音合成排障顺序：先核密钥与目标模型，再查提示词、超时与音频体积；本地 worker 默认禁用。",
+      "role": "current"
+    },
+    {
+      "id": "content.voice.context-recipes",
+      "domain": "content",
+      "category": "内容制作类",
+      "kind": "method",
+      "title": "语音语境配方库（同角色参考音选择与情绪语境方法）",
+      "path": "knowledge/知识库/内容制作类/语音语境配方库.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-11-23",
+      "tags": [
+        "语音",
+        "参考音",
+        "语境",
+        "配方",
+        "IndexTTS2"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction"
+      ],
+      "source": "session",
+      "summary": "按角色与场景选参考音、定情绪语境的通用配方；具体音色由项目维护，不凭通用知识推翻实测。",
+      "role": "current"
+    },
+    {
+      "id": "dev.dataset.bug-class-catalog",
+      "domain": "dev",
+      "kind": "dataset",
+      "role": "reference",
+      "title": "同类 Bug 类别清单（症状对号入座 + 全库扩散 checklist）",
+      "path": "knowledge/知识库/通用类/同类Bug类别清单.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-11-28",
+      "tags": [
+        "缺陷模式",
+        "同类根因",
+        "扩散检查",
+        "案例"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "architecture-first",
+        "feature-review"
+      ],
+      "source": "旧布局 knowledge/engineering/bug-class-catalog.md，2026-11-28 迁入",
+      "category": "通用类",
+      "summary": "把缺陷症状归到可对号入座的类别，每类附全库扩散 checklist；修一个缺陷、排查同类根因时读。"
+    },
+    {
+      "id": "dev.case.change-analysis",
+      "domain": "dev",
+      "kind": "case",
+      "role": "reference",
+      "title": "工程改动分析案例（地址契约统一 / 前后端注册表落地）",
+      "path": "knowledge/知识库/通用类/工程改动分析案例.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-11-28",
+      "tags": [
+        "改动前置",
+        "注册表",
+        "契约",
+        "案例"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "change-preflight",
+        "registry-first"
+      ],
+      "source": "旧布局 knowledge/engineering/change-analysis-cases.md，2026-11-28 迁入",
+      "category": "通用类",
+      "summary": "两则工程案例：改 Provider 地址前先对齐 BASE_URL 契约，以及前后端注册表的分层落地形状；做同类改动时对照。"
+    },
+    {
+      "id": "ops.spec.codex-model-catalog",
+      "domain": "ops",
+      "category": "运维类",
+      "kind": "spec",
+      "title": "Codex 模型目录字段与排障（本机实测）",
+      "path": "knowledge/知识库/运维类/Codex配置与模型目录.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "Codex",
+        "模型目录",
+        "排障",
+        "工具调用"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "codex-debug"
+      ],
+      "source": "session",
+      "summary": "本机 Codex 的模型目录结构（model_catalog_json 指向 models[]，slug 必须与 provider 模型名逐字一致）、关键能力字段、两段式 codex exec 最小验收，以及症状→字段的排查优先顺序。",
+      "role": "current"
+    },
+    {
+      "id": "ops.spec.dsh-prompt-desktop-upgrade",
+      "domain": "ops",
+      "category": "运维类",
+      "kind": "spec",
+      "title": "DSH 提示词变量与桌面版升级（机器专属）",
+      "path": "knowledge/知识库/运维类/DSH提示词与桌面版升级.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-12",
+      "tags": [
+        "DSH",
+        "提示词变量",
+        "persona",
+        "桌面版升级",
+        "macOS"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "dsh-platform"
+      ],
+      "source": "repo-import:legacy-pool",
+      "summary": "DSH 系统提示词只注册 {{model}}/{{provider}} 两个变量，未注册变量会让整回合报错；含开发 Mac 上重启 dsh web、升级桌面版 App 的踩坑与签名校验口径。Windows 开发主机重启走 dsh-platform 技能脚本。",
+      "role": "current"
+    },
+    {
+      "id": "ops.spec.dsh-provider-protocol",
+      "domain": "ops",
+      "category": "运维类",
+      "kind": "spec",
+      "title": "DSH 模型 provider 与线协议（12ai 中转实测）",
+      "path": "knowledge/知识库/运维类/DSH模型provider与协议.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-09",
+      "tags": [
+        "DSH",
+        "provider",
+        "openai-responses",
+        "12ai",
+        "Gemini",
+        "排障"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "codex-debug"
+      ],
+      "source": "session",
+      "summary": "dsh-llm-pi-ai 的 api 只能按 provider 设（模型条目无 api 字段）；12ai 中转的 /responses 对 Gemini 必报 500 convert_request_failed 而 /chat/completions 正常，故把 Gemini 拆成 ai12-gemini / ai12mini-gemini 走 openai-completions。含逐模型实测对照与排障顺序。",
+      "role": "current"
+    },
+    {
+      "id": "dev.spec.chinese-ui-encoding",
+      "domain": "dev",
+      "category": "运维类",
+      "kind": "spec",
+      "title": "中文界面与编码规范",
+      "path": "knowledge/知识库/运维类/中文界面与编码规范.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-12",
+      "tags": [
+        "运维类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring",
+        "dsh-platform"
+      ],
+      "source": "session",
+      "summary": "技能与插件的中文显示名、UTF-8 编码、唯一真源与硬链接重建的操作口径；新建或更新技能/插件、前端出现英文名或乱码时阅读。",
+      "role": "current"
+    },
+    {
+      "id": "shared.spec.shared-tools",
+      "domain": "ops",
+      "category": "运维类",
+      "kind": "spec",
+      "title": "共享工具目录（agent 共用，ffmpeg 等二进制单一副本）",
+      "path": "knowledge/知识库/运维类/共享工具目录.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-16",
+      "tags": [
+        "工具链",
+        "ffmpeg",
+        "共享目录"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent",
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "约定跨技能复用的本地二进制放在 ~/.agents/tools/bin（不入备份），脚本按 FFMPEG→共享目录→技能内→PATH 顺序定位；新增共享工具在此登记。",
+      "role": "current"
+    },
+    {
+      "id": "gpu.method.vram-budget",
+      "domain": "gpu",
+      "kind": "method",
+      "title": "显存预算与归因纪律（12GB 卡实测占用构成 + 测量命令）",
+      "path": "knowledge/知识库/运维类/显存预算与归因纪律.md",
+      "scope": "shared",
+      "owner": "voice-direction",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-09-19",
+      "tags": [
+        "显存",
+        "显卡",
+        "归因",
+        "nvidia-smi",
+        "GPU Process Memory"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction",
+        "video-gen-agent",
+        "image-agent"
+      ],
+      "source": "migrated",
+      "category": "运维类",
+      "summary": "用于说明显存预算与归因纪律的通用方法、流程和判断依据；遇到相应任务或需要选择执行路径时阅读。",
+      "role": "reference"
+    },
+    {
+      "id": "ops.spec.search-channel",
+      "domain": "ops",
+      "category": "运维类",
+      "kind": "spec",
+      "title": "本机联网搜索通道（DSH ctx.web provider 插件）",
+      "path": "knowledge/知识库/运维类/本机联网搜索通道.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-27",
+      "tags": [
+        "联网搜索",
+        "插件",
+        "DSH",
+        "provider",
+        "兜底"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "web-research-free"
+      ],
+      "source": "session",
+      "summary": "本机 web_search 由 DSH 的 ctx.web seam 与某个搜索 provider 插件提供（本机挂 dsh-web-search-duckduckgo，DDG Lite 免 key）；含分层职责、自检排障、换 provider 步骤与重启语义，未挂载或报错时走 web-research-free 脚本兜底。",
+      "role": "current"
+    },
+    {
+      "id": "shared.spec.tool-paths",
+      "domain": "ops",
+      "category": "运维类",
+      "kind": "spec",
+      "title": "本机配置与工具路径（集中登记）",
+      "path": "knowledge/知识库/运维类/本机配置与工具路径.md",
+      "scope": "local",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-16",
+      "tags": [
+        "工具链",
+        "配置",
+        "可迁移"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring",
+        "image-agent",
+        "voice-direction",
+        "video-gen-agent"
+      ],
+      "source": "session",
+      "summary": "键名统一登记在仓库 config/registry.json，本机取值写 ~/.agents/config/local.json（旧 tool-paths.json 只读回退）；取值顺序为 override→环境变量→兼容别名→本机配置→注册表默认→兜底，Node/Python/PowerShell 三端读取库同口径，模板由注册表派生。",
+      "role": "current"
+    },
+    {
+      "id": "meta.method.agent-tooling",
+      "domain": "meta",
+      "kind": "method",
+      "title": "Agent 工具与技能池自身（结构规则、原生子代理/扇出选型与可观测性、历史模型实测、环境口径、沉淀流程）",
+      "path": "knowledge/知识库/通用类/Agent工具与技能池.md",
+      "scope": "shared",
+      "owner": "subagent-dispatch",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-16",
+      "tags": [
+        "技能池",
+        "资料库",
+        "子代理",
+        "子代理选型",
+        "可观测性",
+        "模型可用性",
+        "环境口径"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "subagent-dispatch",
+        "architecture-first",
+        "doc-wording-calibration"
+      ],
+      "source": "migrated",
+      "category": "通用类",
+      "summary": "记录技能池与资料库结构、原生 subagent/subagent_fork/workflow 的选型与可观测协议（list_subagent_models 授权池、list_agents/send_message/wait_agent）、外部 API 技能子代理的历史实测与退役说明、本机环境口径和沉淀流程。",
+      "role": "reference"
+    },
+    {
+      "id": "meta.spec.deepseek-harness",
+      "domain": "meta",
+      "kind": "spec",
+      "title": "DeepSeek Harness（DSH）底座：插件架构、智能体运行时、上下文压缩、工具/MCP、子代理与队友、技能发现、沙箱、本地插件",
+      "path": "knowledge/知识库/通用类/DeepSeek Harness 底座.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-11-11",
+      "tags": [
+        "DSH",
+        "智能体底座",
+        "上下文压缩",
+        "MCP",
+        "子代理",
+        "沙箱",
+        "技能发现",
+        "cordis"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "subagent-dispatch",
+        "skill-authoring"
+      ],
+      "source": "official docs 2026-11-11 + local asar 0.2.2-rc.1",
+      "category": "通用类",
+      "summary": "改造本机智能体接线、排查上下文变长/工具不可见/子代理不可寻址前先读：DSH 的 turn 与工具循环、压缩触发公式与全部配置项、MCP 与 readOnly 的核实结论、子代理 roster 与 steer/interrupt、技能 rank 表、沙箱模式与 fail-closed、profile/patch 本地插件挂法。",
+      "role": "reference"
+    },
+    {
+      "id": "shared.ref.rea-tooling",
+      "domain": "tools",
+      "category": "通用类",
+      "kind": "spec",
+      "title": "REA 逆向工具选型速查（未安装）",
+      "path": "knowledge/知识库/通用类/REA逆向工具选型速查.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-10-21",
+      "tags": [
+        "逆向",
+        "REA",
+        "工具选型",
+        "MCP",
+        "Ghidra"
+      ],
+      "supersedes": null,
+      "related_skills": [],
+      "source": "session",
+      "summary": "REA（逆向一切）MCP 工具速查：仓库清单、为何不建议装 dsh-rea 薄封装、Ghidra/jadx 等前置依赖与本机现状、合理使用边界。当前未安装，需要逆向时先读此篇。",
+      "role": "reference"
+    },
+    {
+      "id": "shared.spec.architecture-first-详细操作",
+      "domain": "meta",
+      "category": "通用类",
+      "kind": "spec",
+      "title": "架构先行方法详细操作指南",
+      "path": "knowledge/知识库/通用类/architecture-first-详细操作.md",
+      "scope": "skill",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "通用类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "用于记录架构先行方法详细操作指南的完整操作步骤、检查点和历史上下文；需要复现或追溯该技能时阅读，本文是当前在用的详细操作手册。",
+      "role": "reference"
+    },
+    {
+      "id": "shared.spec.continuous-production-详细操作",
+      "domain": "meta",
+      "category": "通用类",
+      "kind": "spec",
+      "title": "持续生产沉淀详细操作指南",
+      "path": "knowledge/知识库/通用类/continuous-production-详细操作.md",
+      "scope": "skill",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-10-16",
+      "tags": [
+        "通用类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "用于记录持续生产沉淀详细操作指南的完整操作步骤、检查点和历史上下文；需要复现或追溯该技能时阅读，本文是当前在用的详细操作手册。",
+      "role": "reference"
+    },
+    {
+      "id": "shared.spec.subagent-caller-详细操作",
+      "domain": "meta",
+      "category": "通用类",
+      "kind": "spec",
+      "title": "外部子代理调用详细操作指南（已退役）",
+      "path": "knowledge/知识库/通用类/subagent-caller-详细操作.md",
+      "scope": "skill",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-16",
+      "tags": [
+        "通用类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "subagent-dispatch"
+      ],
+      "source": "session",
+      "summary": "外部 API 技能子代理（subagent-caller / sub_call.mjs / sub_job.mjs）的历史操作手册，2026-12-16 已退役；仅作追溯，不再作为当前操作入口。现行子代理见 subagent-dispatch。",
+      "role": "history"
+    },
+    {
+      "id": "meta.method.distribution",
+      "domain": "meta",
+      "kind": "method",
+      "title": "分发包设计与安装器：三类东西分开打包 / 版本目录+链接 / 沙箱逐项验收（含 Windows .cmd 调用与 staging 递归坑）",
+      "path": "knowledge/知识库/通用类/分发包设计与安装器.md",
+      "scope": "global",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-09-19",
+      "tags": [
+        "分发",
+        "安装器",
+        "打包",
+        "许可分层",
+        "幂等",
+        "沙箱验收"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "architecture-first"
+      ],
+      "source": "session",
+      "category": "通用类",
+      "summary": "用于说明分发包设计与安装器：三类东西分开打包 / 版本目录+链接 / 沙箱逐项验收的通用方法、流程和判断依据；遇到相应任务或需要选择执行路径时阅读。",
+      "role": "reference"
+    },
+    {
+      "id": "dev.method.feature-review",
+      "domain": "dev",
+      "kind": "method",
+      "title": "功能板块审查方法（五维判据、三档硬编码判定、评分卡格式、闭环纪律、真实案例与反模式）",
+      "path": "knowledge/知识库/通用类/功能板块审查方法.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-16",
+      "tags": [
+        "功能审查",
+        "代码审查",
+        "子代理",
+        "单一真源",
+        "权限边界",
+        "资金不变量",
+        "守卫",
+        "探针残留"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "feature-review",
+        "change-preflight",
+        "continuous-production",
+        "architecture-first",
+        "subagent-dispatch"
+      ],
+      "source": "project review 2026-11-11 ()",
+      "category": "通用类",
+      "summary": "功能板块做完后如何组织真正挡得住缺陷的独立审查：并行只读子代理编队、架构/前端规范/硬编码单一真源/权限边界/资金不变量五维判据、三档硬编码判定、评分卡与必须改清单格式、三选一闭环、假守卫与探针残留，附本项目真实案例。",
+      "role": "reference"
+    },
+    {
+      "id": "dev.method.multi-writer-git",
+      "domain": "dev",
+      "category": "通用类",
+      "kind": "method",
+      "title": "多写者并发写入纪律（同文件独占、禁 amend、临时索引只提交自己的 hunk、构建副作用、守卫时序）",
+      "summary": "同一工作区多 agent/窗口并发改文件时的提交纪律：写域按文件独占、禁 amend、临时索引只带自己的 hunk、提交前机械复核、构建命令可能写穿别人目录、守卫与断言的时序；派发写任务或合并提交前读。",
+      "role": "current",
+      "path": "knowledge/知识库/通用类/多写者并发写入纪律.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-11-12",
+      "tags": [
+        "并发写",
+        "多写者",
+        "git 提交",
+        "amend",
+        "临时索引",
+        "工作区",
+        "守卫",
+        "构建副作用"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "subagent-dispatch",
+        "feature-review",
+        "continuous-production",
+        "skill-authoring"
+      ],
+      "source": "session 2026-11-12 (多写者并发写入事故复盘)"
+    },
+    {
+      "id": "shared.impl.subagent-model-catalog",
+      "domain": "shared",
+      "category": "通用类",
+      "kind": "spec",
+      "title": "子代理模型选型参考（DSH 原生子代理授权池）",
+      "path": "knowledge/知识库/通用类/子代理模型动态选型.md",
+      "scope": "shared",
+      "owner": "subagent-dispatch",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-16",
+      "tags": [
+        "子代理",
+        "模型选型",
+        "DSH",
+        "授权池",
+        "原生子代理",
+        "任务画像"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "subagent-dispatch",
+        "writing-review"
+      ],
+      "source": "session",
+      "summary": "面向 DSH 原生子代理授权池的模型选型参考：先查本会话授权池（list_subagent_models）再按任务职责（结构设计/技术判断/长文执笔、美学评议/创意构思/识图、常规查码与批量执行）选模型家族，给出家族偏好、实测取舍与跨家族审阅的判据；不写死型号，不构成池外调用能力。",
+      "role": "current"
+    },
+    {
+      "id": "meta.spec.finished-quality-first",
+      "domain": "meta",
+      "kind": "spec",
+      "title": "成品观感优先准则：以实际成品观感为唯一验收标准（指标只用于定位问题）",
+      "path": "knowledge/知识库/通用类/成品观感优先准则.md",
+      "scope": "global",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-10-17",
+      "tags": [
+        "验收",
+        "观感",
+        "成品质量",
+        "交付",
+        "创作"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent",
+        "image-agent",
+        "keyshot-pipeline",
+        "writing-review",
+        "voice-direction",
+        "blender-mcp",
+        "continuous-production"
+      ],
+      "source": "session",
+      "category": "通用类",
+      "summary": "制作类任务验收必读：技术指标、流程完成、任务状态都不等于成品可用，要完整播放对照后按观感判定；冲突时观感优先并记录取舍。",
+      "role": "current"
+    },
+    {
+      "id": "meta.log.skill-merge-20261029",
+      "domain": "meta",
+      "category": "通用类",
+      "kind": "log",
+      "title": "设计类技能合并记录（2026-10-29）",
+      "path": "knowledge/知识库/通用类/技能合并记录-2026-10-29.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-10-29",
+      "tags": [
+        "技能审计",
+        "合并",
+        "上下文成本"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring",
+        "ui-build"
+      ],
+      "source": "session",
+      "summary": "记录设计类 9 个技能合并为 ui-design / ui-build 的依据、目录结构、不迁移 data 与 scripts 的原因及回滚方式；追溯 2026-10-29 技能整理决策时阅读，属历史过程记录。",
+      "role": "history"
+    },
+    {
+      "id": "meta.log.skill-audit-20261016",
+      "domain": "meta",
+      "category": "通用类",
+      "kind": "log",
+      "title": "技能整理审计与迁移记录（2026-10-16）",
+      "path": "knowledge/知识库/通用类/技能整理审计-2026-10-16.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-10-16",
+      "tags": [
+        "技能审计",
+        "迁移",
+        "记忆分层"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "用于保存技能整理审计与迁移记录的过程记录、变更依据和审计证据；需要追溯整理经过或历史决策时阅读，本文属于历史归档。",
+      "role": "history"
+    },
+    {
+      "id": "shared.spec.skill-authoring",
+      "domain": "meta",
+      "category": "通用类",
+      "kind": "spec",
+      "title": "技能编写与存放规范",
+      "path": "knowledge/知识库/通用类/技能编写与存放规范.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-13",
+      "tags": [
+        "通用类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "用于约束技能编写与存放规范相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。",
+      "role": "current"
+    },
+    {
+      "id": "shared.spec.knowledge-maintenance",
+      "domain": "meta",
+      "category": "通用类",
+      "kind": "spec",
+      "title": "知识库维护规范",
+      "path": "knowledge/知识库/通用类/知识库维护规范.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-13",
+      "tags": [
+        "通用类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "用于约束知识库维护规范相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。",
+      "role": "current"
+    },
+    {
+      "id": "shared.spec.memory-layers",
+      "domain": "meta",
+      "category": "通用类",
+      "kind": "spec",
+      "title": "记忆分层与资料边界",
+      "path": "knowledge/知识库/通用类/记忆分层与资料边界.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-13",
+      "tags": [
+        "通用类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "用于约束记忆分层与资料边界相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。",
+      "role": "current"
+    },
+    {
+      "id": "shared.method.project-doc-system",
+      "domain": "meta",
+      "category": "通用类",
+      "kind": "method",
+      "title": "项目文档体系",
+      "path": "knowledge/知识库/通用类/项目文档体系.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-13",
+      "tags": [
+        "通用类",
+        "文档体系",
+        "协作",
+        "agent"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "project-doc-system",
+        "continuous-production",
+        "architecture-first",
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "建立或维护 AI 可读的项目文档体系时阅读：五层结构与七段骨架（含全库适用范围与不套骨架的例外）、源码索引硬规则（只写路径#符号、禁行号）、留/迁/生成三分与三类不能迁的例外（守卫解析内容/索引导航/时间戳记录）、doc-source-symbols 守卫与棘轮基线、单文档迁移验收清单与批次写域纪律，附常见反例与真实迁移实测证据。",
+      "role": "current"
+    },
+    {
+      "id": "meta.method.external-model-brief",
+      "domain": "meta",
+      "kind": "method",
+      "title": "给子代理写任务书（项目经理式委托，AI 不是机器）",
+      "path": "knowledge/知识库/通用类/外部模型任务书写法.md",
+      "scope": "shared",
+      "owner": "subagent-dispatch",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-16",
+      "tags": [
+        "子代理",
+        "任务书",
+        "提示词",
+        "SOTA"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "subagent-dispatch",
+        "writing-review"
+      ],
+      "source": "session",
+      "category": "通用类",
+      "summary": "主代理以项目经理视角向 DSH 原生子代理委托任务的写法：交代背景因果、真实边界、结果用途并放开解法与隐患上报，不用编号禁令与填空模板；附对照实证。",
+      "role": "current"
+    },
+    {
+      "id": "meta.log.sub-call-review-2026-11-25",
+      "domain": "meta",
+      "kind": "log",
+      "title": "sub_call 工具链审查原文（2026-11-25，Gemini 4）",
+      "path": "knowledge/知识库/通用类/sub_call工具链审查-2026-11-25.md",
+      "scope": "shared",
+      "owner": "subagent-dispatch",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-11-25",
+      "tags": [
+        "子代理",
+        "审查",
+        "工具链"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "subagent-dispatch",
+        "writing-review"
+      ],
+      "source": "session",
+      "category": "通用类",
+      "summary": "对 subagent-caller、sub_call.mjs、writing-review、subagent-dispatch 的一次整体审查原文，给出技能正文、脚本参数与 profile 提示词三层的问题清单与改写示范。",
+      "role": "history"
+    },
+    {
+      "id": "meta.log.skill-batch-review-2026-11-25",
+      "domain": "meta",
+      "kind": "log",
+      "title": "同类技能体检原文（2026-11-25，Gemini 4）",
+      "path": "knowledge/知识库/通用类/同类技能体检-2026-11-25.md",
+      "scope": "shared",
+      "owner": "subagent-dispatch",
+      "status": "active",
+      "authority": "process",
+      "updated": "2026-11-25",
+      "tags": [
+        "子代理",
+        "审查",
+        "技能体检",
+        "填表化"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "feature-review",
+        "image-agent",
+        "keyshot-pipeline",
+        "writing-review"
+      ],
+      "source": "session",
+      "category": "通用类",
+      "summary": "按「把 SOTA 模型当同事」的标尺体检 feature-review、image-agent、keyshot-pipeline 与出版级写文审阅标准的原文，指出固定维度评分卡、固定条数、无条件必写条款等填表化设计与改法方向。",
+      "role": "history"
+    },
+    {
+      "id": "image.spec.prompt-density",
+      "domain": "image",
+      "kind": "spec",
+      "title": "提示词密度、模板化与画质副作用（不套模板 / 工艺词反噬 / 方差代理）",
+      "path": "knowledge/知识库/内容制作类/提示词密度与画质副作用.md",
+      "scope": "shared",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-01",
+      "tags": [
+        "提示词",
+        "噪点",
+        "画质",
+        "拉普拉斯方差",
+        "反模式"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "keyshot-pipeline",
+        "image-agent"
+      ],
+      "source": "session",
+      "category": "内容制作类",
+      "summary": "提示词密度、模板化与画质副作用的取向与案例：模板化会把底图缺陷固化（悬空/断柄/手握空仍被判高分）、无信息量修饰不产生控制力、必写信息清单（结构接触/景别机位/光）、工艺词写成正面目标会反噬噪点、可选方差代理只做前后对比；含 2026-11-30 一次同底图同模型长/短对照（数值属当期例证，不是阈值）。写或精简提示词、排查噪点/颗粒/塑料感时阅读。",
+      "role": "reference"
+    },
+    {
+      "id": "content.method.aigc-visual-design",
+      "domain": "content",
+      "kind": "method",
+      "title": "AIGC 场景与角色设计",
+      "path": "knowledge/知识库/内容制作类/AIGC场景与角色设计.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-01",
+      "tags": [
+        "AIGC",
+        "设定图",
+        "角色设计",
+        "场景设计",
+        "降维升维"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "image-agent",
+        "keyshot-pipeline"
+      ],
+      "source": "session",
+      "category": "内容制作类",
+      "summary": "静态设定图、场景图、角色图与道具图的设计路线判据：多元素拼接还是文生图定向、图修糊后降维再升维，含每条路线的失败模式与止损点；提示词按意图与约束描述、不套模板（含与 keyshot“降维”同名不同义的消歧）。",
+      "role": "reference"
+    },
+    {
+      "id": "content.method.aigc-shot-production",
+      "domain": "content",
+      "kind": "method",
+      "title": "AIGC 镜头制作",
+      "path": "knowledge/知识库/内容制作类/AIGC镜头制作.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-01",
+      "tags": [
+        "AIGC",
+        "镜头制作",
+        "站位覆盖",
+        "止损",
+        "产能核算"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent",
+        "keyshot-pipeline",
+        "writing-review"
+      ],
+      "source": "session",
+      "category": "内容制作类",
+      "summary": "从剧本到交片的镜头制作判断框架：拆交付规格与复用空间、排站位与覆盖、定试跑预算与刹车线、挑片先验戏、粗剪交接与产能核算。",
+      "role": "reference"
+    },
+    {
+      "id": "content.method.ai-storyboard",
+      "domain": "content",
+      "kind": "method",
+      "title": "AI 分镜生产与评级",
+      "path": "knowledge/知识库/内容制作类/AI分镜生产与评级.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-01",
+      "tags": [
+        "分镜",
+        "评级",
+        "九宫格",
+        "线稿"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent"
+      ],
+      "source": "session",
+      "category": "内容制作类",
+      "summary": "把剧本转成分镜表、按五级叠加原则给每个镜头判难度，再用九宫格、单帧线稿或结构人偶产出静态分镜并筛选。",
+      "role": "reference"
+    },
+    {
+      "id": "content.method.ai-sound-production",
+      "domain": "content",
+      "kind": "method",
+      "title": "AI 声音制作",
+      "path": "knowledge/知识库/内容制作类/AI声音制作.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-01",
+      "tags": [
+        "声音",
+        "克隆",
+        "干声",
+        "配乐",
+        "Suno"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "voice-direction",
+        "seed-vc"
+      ],
+      "source": "session",
+      "category": "内容制作类",
+      "summary": "克隆音色的干声素材采集、处理与验收，以及配乐提示词写法与成品交付判据；解决不像本人、发音飘、情绪跑偏、成品带杂音。",
+      "role": "reference"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "非虚构长文写作"
+  short_description: "将模糊想法打磨为有理论地基、一手证据与故事化表达的长文"
+  default_prompt: "使用 $longform-writing 把这个核心想法先打磨成可证伪的理论论证图，再检索一手事实并写成故事化非虚构长文。"

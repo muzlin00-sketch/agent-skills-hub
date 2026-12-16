@@ -1,0 +1,4 @@
+interface:
+  display_name: "工程设计与根因修复"
+  short_description: "推敲模糊需求与方案漏洞，按设计重构或同类缺陷根治分支推进"
+  default_prompt: "使用 $architecture-first 推敲当前需求前提与边界风险，确定设计或根因修复方案并完成验证。"

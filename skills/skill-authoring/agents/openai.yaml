@@ -1,0 +1,4 @@
+interface:
+  display_name: "技能编写规范"
+  short_description: "维护共享技能的位置、归属（公共/私有）、中文元数据、引用与分层校验"
+  default_prompt: "使用 $skill-authoring 按本次范围编写或审阅技能，核对引用、中文界面与必要校验。"

@@ -1,0 +1,645 @@
+{
+  "version": 1,
+  "tools": [
+    {
+      "id": "asr-local-legacy",
+      "title": "本地 ASR 旧入口",
+      "path": "tools/voice/scripts/asr_transcribe.py",
+      "runtime": "python",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "network",
+        "write-local"
+      ],
+      "notes": "本地funasr入口；输入与模型路径先验证，延迟加载模型，空结果失败；离线stub验证，未加载真实模型。"
+    },
+    {
+      "id": "audio-analyze",
+      "title": "音频量化分析",
+      "path": "tools/voice/scripts/audio_analyze.py",
+      "runtime": "python",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "输入音频与可选 --text/--json；输出音高、响度、语速等分析。依赖 numpy/librosa；源码无显式结果写入，第三方依赖可能建立缓存；未导入依赖、未验证音频结果或异常退出细节。"
+    },
+    {
+      "id": "batch-tts",
+      "title": "远程批量配音",
+      "path": "tools/voice/scripts/batch_tts.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "network",
+        "write-local"
+      ],
+      "notes": "先验证任务结构，全部跳过不探测远程；部分失败继续但最终退出1，离线stub验证通过。"
+    },
+    {
+      "id": "build-keyshot-prompts",
+      "title": "关键镜头三阶段提示词生成",
+      "path": "skills/keyshot-pipeline/scripts/build_keyshot_prompts.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "keyshot-pipeline"
+      ],
+      "mode": [
+        "write-local"
+      ],
+      "notes": "显式general/legacy profile，默认general，不隐含项目画风；--shot/--style必填，三阶段写文件；离线兼容与输入验证通过。"
+    },
+    {
+      "id": "build-voice-refs",
+      "title": "参考音色片段构建",
+      "path": "tools/voice/scripts/build_refs.py",
+      "runtime": "python",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "write-local"
+      ],
+      "notes": "验证音频存在、格式、采样率与可用片段；无素材非零失败，不生成空成功产物。"
+    },
+    {
+      "id": "check-system",
+      "title": "共享分层静态校验",
+      "path": "tools/check-system.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "knowledge-base"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "校验技能清单、中文描述与工具路径引用；不执行登记工具。"
+    },
+    {
+      "id": "config",
+      "title": "环境变量与本机配置统一解析",
+      "path": "tools/lib/config.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "knowledge-base"
+      ],
+      "mode": [
+        "read-only",
+        "write-local"
+      ],
+      "notes": "按 config/registry.json 解析全部配置键；命令行 get/list/validate/migrate。migrate 会把旧 ~/.agents/config/tool-paths.json 迁移为 local.json 并先备份；其余命令只读。"
+    },
+    {
+      "id": "credential-store-lib",
+      "title": "统一凭据读取（共享库）",
+      "path": "tools/lib/credential_store.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows"
+      ],
+      "skills": [],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "只读 DPAPI 凭据库的封装，供技能脚本按 id 取用；不含任何密钥数据。库为空时返回空串，不影响调用方回退。"
+    },
+    {
+      "id": "direct-tts-worker-legacy",
+      "title": "文件队列配音旧 worker",
+      "path": "tools/voice/scripts/direct_tts_worker.py",
+      "runtime": "python",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "write-local"
+      ],
+      "notes": "可直接启动的旧后台入口，以环境变量指定模型与队列路径；常驻扫描 job，写音频、ready/done/err/日志，删除或重命名队列任务及遗留锁。需本地 IndexTTS2、PyTorch/CUDA 等；不属于当前远程默认链路，保留 lib/direct-tts-core.mjs 相对依赖，未启动。"
+    },
+    {
+      "id": "dsh-session-log",
+      "title": "DSH 会话日志导出",
+      "path": "tools/dsh-session-log.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "命令行包装器，读取并整理 DSH 会话日志；只读本地文件。"
+    },
+    {
+      "id": "dsh-session-log-lib",
+      "title": "DSH 会话日志解析（共享库）",
+      "path": "tools/lib/dsh-session-log.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "解析 DSH 会话日志的共享实现，供 tools/dsh-session-log.mjs 引用；只读本地文件。"
+    },
+    {
+      "id": "gen-config-templates",
+      "title": "配置模板生成",
+      "path": "tools/gen-config-templates.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "knowledge-base"
+      ],
+      "mode": [
+        "write-local"
+      ],
+      "notes": "从 config/registry.json 派生 config/local.example.json 与 config/env.example；--check 只比对不写盘，漂移时 exit 1。模板是派生文件，不手改。"
+    },
+    {
+      "id": "host-detect",
+      "title": "主机与运行环境探测",
+      "path": "skills/host-detect/scripts/detect_host.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "host-detect"
+      ],
+      "mode": [
+        "read-only",
+        "network"
+      ],
+      "notes": "--json/--ascii/--quiet；读取系统、项目候选路径与端口信息，含 TCP 探测及系统子进程。探测失败可降级 unknown；设备映射仍以脚本 DATA 为真源，未运行或验证跨平台结果。"
+    },
+    {
+      "id": "image-call",
+      "title": "图片生成与下载",
+      "path": "skills/image-agent/scripts/image_call.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "image-agent",
+        "keyshot-pipeline"
+      ],
+      "mode": [
+        "network",
+        "write-local"
+      ],
+      "notes": "输入提示词、模型及可选参考图；输出路径或 --json，默认下载生成图，--no-download 仍会调用远程生成服务。执行需要外部 API 凭据，可能计费；本次未读取凭据、未调用服务。"
+    },
+    {
+      "id": "knowledge",
+      "title": "共享知识检索与校验",
+      "path": "tools/knowledge.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "knowledge-base"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "按需list/search/show及索引check；已通过本地路径/引用和检索验证，不联网。"
+    },
+    {
+      "id": "matte-media",
+      "title": "图片与视频抠像",
+      "path": "tools/matting/scripts/matte_media.py",
+      "runtime": "python",
+      "platforms": [
+        "windows"
+      ],
+      "skills": [
+        "image-agent"
+      ],
+      "mode": [
+        "write-local"
+      ],
+      "notes": "-i/-o 输入输出，支持背景合成与帧参数；写 RGBA 图、帧目录及可选 mp4。需已部署模型、Python 推理依赖及视频编码器，通常使用 CUDA；平台按现有部署范围标注，未加载模型或验证输出。"
+    },
+    {
+      "id": "model-catalog-lib",
+      "title": "子代理模型目录与画像选型（共享库）",
+      "path": "tools/lib/model_catalog.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "writing-review"
+      ],
+      "mode": [
+        "network",
+        "write-local"
+      ],
+      "notes": "拉取 12AI /api/pricing（唯一价格目录）与 GRS /v1/models，合并缓存到 ~/.agents/config/subagent-models.json（schema 2，TTL 7 天，SUBAGENT_MODEL_CACHE 可覆盖）；按名字词表判档位，并提供 review/vision/batch/premium/image 画像选型。仅缓存过期、无缓存或 --refresh-models 时联网；写本地缓存文件。"
+    },
+    {
+      "id": "platform-lib",
+      "title": "12AI / GRS 平台地址与密钥解析（共享库）",
+      "path": "tools/lib/platform.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "image-agent",
+        "video-gen-agent"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "集中登记平台 Base URL 与 runtime.env 密钥读取顺序，被 image-agent、video-gen-agent 共用；只读本地配置，不发起请求。"
+    },
+    {
+      "id": "project-root",
+      "title": "项目名解析为项目根",
+      "path": "tools/lib/project-root.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "host-detect"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "读配置键 privacy.projects，把项目名解析成本机登记的项目根；只认登记名，不按目录名相似度猜。hostctl project 与 detect_host --project 共用此处。"
+    },
+    {
+      "id": "provider-keys-lib",
+      "title": "12AI / GRS 平台密钥解析（共享库）",
+      "path": "tools/lib/provider_keys.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "writing-review"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "密钥解析唯一真源：环境变量 > DPAPI 凭据库 > CODEX_HOME 专用 keyfile > runtime.env > config.toml（按 base_url 主机兜底）。供 model_catalog 等共用，本身不含密钥数据；读取延迟到实际调用或显式查询，--help 等路径不提前加载配置。"
+    },
+    {
+      "id": "qq-voice-send",
+      "title": "QQ 语音条直发",
+      "path": "tools/voice/scripts/qq-voice-send.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "write-local"
+      ],
+      "notes": "把 TTS 音频作为语音条发给 QQ 好友（dsh-im 桥接未暴露 sendVoice 时的直传实现）。"
+    },
+    {
+      "id": "resolve-root",
+      "title": "解析共享源真实路径",
+      "path": "tools/resolve-root.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "knowledge-base"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "可选技能入口路径；解析Junction/symlink并返回共享根、知识、工具目录。"
+    },
+    {
+      "id": "skill-classify",
+      "title": "技能分类判据内核",
+      "path": "tools/lib/skill-classify.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "skill-authoring"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "技能三档归属（通用/本机适配/项目专属）的唯一判定实现；check-system 与 skill-governance 共用。"
+    },
+    {
+      "id": "skill-governance",
+      "title": "技能治理命令",
+      "path": "tools/skill-governance.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "skill-authoring"
+      ],
+      "mode": [
+        "read-only",
+        "write-local"
+      ],
+      "notes": "audit/classify/apply/new/verify：统一判据下的分类审计、新建技能（含自动索引建链）、交付前终验。"
+    },
+    {
+      "id": "tool-paths-lib",
+      "title": "本机工具路径集中配置（共享库）",
+      "path": "tools/lib/tool-paths.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "读本机配置 ~/.agents/config/local.json（键名以 config/registry.json 为准），取值顺序 override → 环境变量 → 兼容别名 → 本机配置 → 注册表默认 → 兜底；配置文件不在本仓库内。"
+    },
+    {
+      "id": "tts",
+      "title": "远程配音兼容入口",
+      "path": "tools/voice/scripts/tts.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "read-only",
+        "network",
+        "write-local"
+      ],
+      "notes": "输入 --text 与 --char/--emo 或 --ref，可传 --out/--vec；status/chars/stop 另有行为。依赖 lib/tts-core.mjs、lib/ref-resolver.mjs 及参考音配置，合成经远程服务并写 WAV；status 不可达仍可能退出 0，未执行。"
+    },
+    {
+      "id": "voice",
+      "title": "语音统一命令入口",
+      "path": "tools/voice/scripts/voice.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "read-only",
+        "network",
+        "write-local"
+      ],
+      "notes": "status/chars/stop/tts/bg/asr/analyze/refs；能力因子命令而异。远程 TTS/ASR 需环境地址与 @gradio/client；analyze/refs 调用 Python。tts/bg/refs 写本地结果，bg 启动后台进程，启动成功不代表生成成功；保留 lib 与参考音配置依赖，未执行。"
+    },
+    {
+      "id": "voice-direct-tts-core",
+      "title": "语音共用库 direct-tts-core",
+      "path": "tools/voice/scripts/lib/direct-tts-core.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "voice 工具链共用模块，由 tts-router 与 voice.mjs 加载。"
+    },
+    {
+      "id": "voice-lib",
+      "title": "语音调用共用库",
+      "path": "tools/voice/scripts/lib/tts-router.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "语音路由与共用内核（tts-core / tts-router / direct-tts-core / remote-tts-core / ref-resolver 同目录一处维护）。"
+    },
+    {
+      "id": "voice-ref-resolver",
+      "title": "语音共用库 ref-resolver",
+      "path": "tools/voice/scripts/lib/ref-resolver.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "voice 工具链共用模块，由 tts-router 与 voice.mjs 加载。"
+    },
+    {
+      "id": "voice-remote-tts-core",
+      "title": "语音共用库 remote-tts-core",
+      "path": "tools/voice/scripts/lib/remote-tts-core.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "voice 工具链共用模块，由 tts-router 与 voice.mjs 加载。"
+    },
+    {
+      "id": "voice-tts-core",
+      "title": "语音共用库 tts-core",
+      "path": "tools/voice/scripts/lib/tts-core.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "read-only"
+      ],
+      "notes": "voice 工具链共用模块，由 tts-router 与 voice.mjs 加载。"
+    },
+    {
+      "id": "watch-gpu",
+      "title": "GPU 状态采样与日志",
+      "path": "tools/voice/scripts/watch_gpu.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "skills": [
+        "voice-direction"
+      ],
+      "mode": [
+        "write-local"
+      ],
+      "notes": "支持--warn-mb/--hard-warn-mb并校验阈值，固定GPU0，采样失败退出1；离线stub通过，真实驱动未运行。"
+    }
+  ],
+  "harnesses": [
+    {
+      "id": "run-checks",
+      "path": "tools/run-checks.mjs",
+      "notes": "统一离线回归入口；聚合下列校验与测试，不单独作为能力工具调用。"
+    },
+    {
+      "id": "test-cli-safety",
+      "path": "tools/test-cli-safety.mjs",
+      "notes": "中文化CLI参数安全回归：验证--help与非法参数在本地化或备份写入前退出。"
+    },
+    {
+      "id": "test-content-profiles",
+      "path": "tools/tests/test-content-profiles.mjs",
+      "notes": "关键镜头三阶段提示词 profile 回归：general 与 legacy 分离、legacy 指纹固定、非法参数拒绝与 --help。"
+    },
+    {
+      "id": "test-tool-args",
+      "path": "tools/tests/test-tool-args.mjs",
+      "notes": "工具参数契约回归：--help 不误执行、未知参数退出1、缺取值与坏路径给可读错误而非原始堆栈。"
+    },
+    {
+      "id": "test-config-core",
+      "path": "tools/tests/test-config-core.mjs",
+      "notes": "配置内核回归：注册表合法性、六级优先级、符号链接布局、旧配置回退只走 stderr、模板无漂移、CLI 契约、Node 与 Python 结果一致。"
+    },
+    {
+      "id": "test-session-log",
+      "path": "tools/tests/test-session-log.mjs",
+      "notes": "DSH 会话日志解析回归：覆盖字段与空日志边界，离线运行。"
+    },
+    {
+      "id": "voice-singleton-guard",
+      "path": "tools/voice/scripts/tests/singleton-guard.test.mjs",
+      "notes": "TTS worker 单例锁守护测试。需要可用的 TTS worker 运行环境（远程推理节点或 Windows 开发机）与 python，本机 Mac 无该环境，故标离线豁免；换到具备环境的机器上手动执行。",
+      "offline": false
+    },
+    {
+      "id": "test-project-root",
+      "path": "tools/tests/test-project-root.mjs",
+      "notes": "项目根解析回归：登记名精确命中、未登记不猜候选、写前备份与拒绝非法登记；由 run-checks 执行。"
+    },
+    {
+      "id": "test-skill-classify",
+      "path": "tools/tests/test-skill-classify.mjs",
+      "notes": "技能三档分类判定与标记一致性守卫的回归；含信号优先于 scope 的变异保护。"
+    }
+  ]
+}

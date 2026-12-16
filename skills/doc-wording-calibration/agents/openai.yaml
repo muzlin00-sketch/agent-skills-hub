@@ -1,0 +1,4 @@
+interface:
+  display_name: "文档口径校准"
+  short_description: "技能与经验文档的语言口径校准：清除绝对化、非黑即白表述"
+  default_prompt: "审阅并修正这份技能/经验文档中的绝对化用语，保留可执行的精确规则"

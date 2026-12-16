@@ -1,0 +1,2696 @@
+{
+  "$schema": "./registry.schema.json",
+  "version": 1,
+  "description": "环境变量与本机配置的统一注册表：仓库内唯一真相源，config/env.example 与 config/local.example.json 由 tools/gen-config-templates.mjs 从这里派生，双语言读取内核（tools/lib/config.mjs 与 tools/lib/tool_paths.py）按同一份优先级取值。",
+  "precedence": [
+    "override：调用方显式传入的值（CLI 参数、函数参数）",
+    "env：规范环境变量（字段 env）",
+    "envAliases：兼容的旧环境变量别名",
+    "local：本机配置文件（AGENT_LOCAL_CONFIG > AGENT_TOOL_PATHS > <agentsHome>/config/local.json > 只读回退 <agentsHome>/config/tool-paths.json），同时认 configAliases 中的旧键",
+    "registryDefault：本登记表的 default",
+    "fallback：调用方给出的兜底值"
+  ],
+  "domains": [
+    {
+      "id": "host",
+      "title": "本机身份",
+      "description": "本机身份相关的环境变量与本机配置键"
+    },
+    {
+      "id": "paths",
+      "title": "本机路径",
+      "description": "本机路径相关的环境变量与本机配置键"
+    },
+    {
+      "id": "roots",
+      "title": "知识库外部根映射",
+      "description": "知识库外部根映射相关的环境变量与本机配置键"
+    },
+    {
+      "id": "tools",
+      "title": "本机工具",
+      "description": "本机工具相关的环境变量与本机配置键"
+    },
+    {
+      "id": "models",
+      "title": "本机模型",
+      "description": "本机模型相关的环境变量与本机配置键"
+    },
+    {
+      "id": "outputs",
+      "title": "成品输出目录",
+      "description": "成品输出目录相关的环境变量与本机配置键"
+    },
+    {
+      "id": "endpoints",
+      "title": "服务端点",
+      "description": "服务端点相关的环境变量与本机配置键"
+    },
+    {
+      "id": "deploys",
+      "title": "本机部署",
+      "description": "本机部署相关的环境变量与本机配置键"
+    },
+    {
+      "id": "peers",
+      "title": "对端机器",
+      "description": "对端机器相关的环境变量与本机配置键"
+    },
+    {
+      "id": "runtime",
+      "title": "运行时",
+      "description": "运行时相关的环境变量与本机配置键"
+    },
+    {
+      "id": "secrets",
+      "title": "密钥（只读环境变量，禁止落盘）",
+      "description": "密钥（只读环境变量，禁止落盘）相关的环境变量与本机配置键"
+    },
+    {
+      "id": "privacy",
+      "title": "私人项目边界",
+      "description": "本机私人项目的名字、域名、路径与外部根；结构共享，值只在各机本机配置里（git 外），绝不进共享仓库"
+    },
+    {
+      "id": "work",
+      "title": "工作项目边界",
+      "description": "工作项目（公司项目）的名字清单。与 privacy 域语义相反：这些名字出现在共享仓库是允许的，工作电脑必须装对应技能"
+    }
+  ],
+  "keys": [
+    {
+      "key": "host.name",
+      "domain": "host",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/host-detect"
+      ],
+      "description": "本机主机名（只在填写后参与交接与标识，正文一律不硬编码）"
+    },
+    {
+      "key": "host.user",
+      "domain": "host",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/host-detect"
+      ],
+      "description": "本机登录账户名"
+    },
+    {
+      "key": "host.lan",
+      "domain": "host",
+      "env": "AGENT_LAN_IP",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/ops/install-openssh-server.ps1",
+        "tools/ops/dsh-remote-verify.ps1"
+      ],
+      "description": "本机局域网地址（个人设备 IP 只写本机配置，共享代码与文档不写死）"
+    },
+    {
+      "key": "host.tailscale-ip",
+      "domain": "host",
+      "env": "AGENT_TAILSCALE_IP",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/ops/install-openssh-server.ps1"
+      ],
+      "description": "本机 Tailscale 地址（自动探测不到时兜底，只写本机配置）"
+    },
+    {
+      "key": "host.role",
+      "domain": "host",
+      "env": "AGENT_HOST_ROLE",
+      "envAliases": [
+        "AGENT_MACHINE_ROLE"
+      ],
+      "configAliases": [],
+      "type": "enum",
+      "enum": [
+        "personal",
+        "work",
+        "devhost",
+        "unknown"
+      ],
+      "default": "work",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/tool-paths.mjs",
+        "tools/lib/tool_paths.py",
+        "skills/host-detect",
+        "knowledge/tools/check.mjs",
+        "scripts/bootstrap-skills.mjs",
+        "scripts/check-links.mjs"
+      ],
+      "description": "本机角色，缺省 work（工作机是普遍情况，私人机需显式声明）：work 公司/工作电脑（只装 work + universal）/ personal 私人机（三样全装，需明确写出来）/ devhost 是 work 的同义词，skills-core 会归一。决定装哪类 scope 的技能"
+    },
+    {
+      "key": "host.profile",
+      "domain": "host",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [
+        "paths.profile"
+      ],
+      "type": "enum",
+      "enum": [
+        "personal",
+        "work"
+      ],
+      "default": "work",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "scripts/bootstrap-skills.mjs",
+        "scripts/check-links.mjs",
+        "scripts/lib/tool-paths-config.mjs"
+      ],
+      "description": "历史键名（等价于 host.role），缺省 work；新配置请写 host.role"
+    },
+    {
+      "key": "paths.profile",
+      "domain": "paths",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "enum",
+      "enum": [
+        "full",
+        "universal",
+        "personal",
+        "work"
+      ],
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "scripts/bootstrap-skills.mjs",
+        "scripts/check-links.mjs",
+        "scripts/lib/tool-paths-config.mjs"
+      ],
+      "description": "历史键名：旧 tool-paths.json 把档位写在这里；新配置请写 host.profile，本键只为兼容旧文件而保留"
+    },
+    {
+      "key": "host.platform",
+      "domain": "host",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "enum",
+      "enum": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/config.mjs",
+        "skills/host-detect/scripts/detect_host.mjs"
+      ],
+      "description": "本机操作系统标识；留空由运行时自动探测"
+    },
+    {
+      "key": "host.shell",
+      "domain": "host",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "enum",
+      "enum": [
+        "pwsh",
+        "bash",
+        "zsh"
+      ],
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/config.ps1"
+      ],
+      "description": "本机首选 shell；留空按平台默认"
+    },
+    {
+      "key": "paths.asset-repo",
+      "domain": "paths",
+      "env": "AGENT_ASSET_REPO",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "scripts/bootstrap-skills.mjs",
+        "scripts/link.mjs",
+        "scripts/link-agents.mjs",
+        "scripts/check-links.mjs"
+      ],
+      "description": "技能资产仓库位置（仓库的克隆目录）"
+    },
+    {
+      "key": "paths.skills-container",
+      "domain": "paths",
+      "env": "AGENT_SKILLS_CONTAINER",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "scripts/bootstrap-skills.mjs",
+        "scripts/link.mjs",
+        "scripts/link-agents.mjs"
+      ],
+      "description": "技能容器目录（各工具技能入口所在的实体目录）"
+    },
+    {
+      "key": "paths.container-external",
+      "domain": "paths",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string[]",
+      "enum": null,
+      "default": [],
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "scripts/bootstrap-skills.mjs",
+        "scripts/lib/tool-paths-config.mjs",
+        "scripts/check-links.mjs"
+      ],
+      "description": "容器内手工安装的外部条目，与内置清单合并（不是替换）"
+    },
+    {
+      "key": "paths.agents-md-source",
+      "domain": "paths",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "scripts/bootstrap-skills.mjs"
+      ],
+      "description": "AGENTS.md 真源文件；留空用仓库根那份"
+    },
+    {
+      "key": "paths.agents-md-entries",
+      "domain": "paths",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string[]",
+      "enum": null,
+      "default": [],
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "scripts/bootstrap-skills.mjs"
+      ],
+      "description": "各工具入口的 AGENTS.md 相对路径清单；留空用内置清单"
+    },
+    {
+      "key": "paths.handoff-root",
+      "domain": "paths",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/config.mjs"
+      ],
+      "description": "开发主机与个人主机之间的交接投递目录"
+    },
+    {
+      "key": "paths.tts-state",
+      "domain": "paths",
+      "env": "TTS_DIRECT_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/voice/scripts/lib/direct-tts-core.mjs"
+      ],
+      "description": "本机 TTS worker 的运行时目录（单例锁、端口、加载标记都放这里）"
+    },
+    {
+      "key": "paths.wechat-scan-roots",
+      "domain": "paths",
+      "env": "WECHAT_SCAN_ROOTS",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path[]",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/wechat-dialog-analysis"
+      ],
+      "description": "微信记录扫描根目录清单"
+    },
+    {
+      "key": "roots.tts-tmp",
+      "domain": "roots",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "knowledge/tools/check.mjs",
+        "knowledge/tools/gen-readme.mjs",
+        "tools/knowledge.mjs"
+      ],
+      "description": "知识库 external://tts-tmp/ 前缀对应的本机目录"
+    },
+    {
+      "key": "roots.video-archive",
+      "domain": "roots",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "knowledge/tools/check.mjs",
+        "knowledge/tools/gen-readme.mjs",
+        "tools/knowledge.mjs"
+      ],
+      "description": "知识库 external://video-archive/ 前缀对应的本机目录"
+    },
+    {
+      "key": "roots.image-archive",
+      "domain": "roots",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "knowledge/tools/check.mjs",
+        "knowledge/tools/gen-readme.mjs",
+        "tools/knowledge.mjs"
+      ],
+      "description": "知识库 external://image-archive/ 前缀对应的本机目录"
+    },
+    {
+      "key": "tools.everything.es",
+      "domain": "tools",
+      "env": "ES_EXE",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/config.mjs"
+      ],
+      "description": "Everything 命令行 es.exe 的完整路径"
+    },
+    {
+      "key": "tools.comfyui.root",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "ComfyUI 安装根目录"
+    },
+    {
+      "key": "tools.comfyui.python",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "ComfyUI 所用 venv 的 python 可执行文件"
+    },
+    {
+      "key": "tools.comfyui.port",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 8188,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "ComfyUI 服务监听端口"
+    },
+    {
+      "key": "tools.comfyui.launcher",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "ComfyUI 启动脚本路径"
+    },
+    {
+      "key": "tools.comfyui.models-root",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "ComfyUI 权重根目录（extra_model_paths.yaml 的 base_path）"
+    },
+    {
+      "key": "tools.blender.home",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/blender-mcp"
+      ],
+      "description": "Blender 安装目录"
+    },
+    {
+      "key": "tools.blender.mcp-addons-dir",
+      "domain": "tools",
+      "env": "BLENDERMCP_ADDONS_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/blender-mcp"
+      ],
+      "description": "Blender MCP 插件目录（升级插件时必须显式指定）"
+    },
+    {
+      "key": "tools.topaz.home",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "Topaz Video AI 安装根目录"
+    },
+    {
+      "key": "tools.idm.exe",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/config.mjs"
+      ],
+      "description": "IDM 可执行文件路径（大文件下载）"
+    },
+    {
+      "key": "tools.pv-post-toolkit",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/config.mjs"
+      ],
+      "description": "PV 后期工具包目录（PV 流程属私人机专用，工作电脑不装对应技能）"
+    },
+    {
+      "key": "tools.python",
+      "domain": "tools",
+      "env": "AGENT_PYTHON",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/tool_paths.py",
+        "skills/host-detect"
+      ],
+      "description": "首选 python 可执行文件；留空按运行时分发"
+    },
+    {
+      "key": "tools.pwsh",
+      "domain": "tools",
+      "env": "AGENT_PWSH",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/host-detect"
+      ],
+      "description": "pwsh 7 可执行文件路径；留空用 PATH 上的 pwsh"
+    },
+    {
+      "key": "tools.node",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/gen-config-templates.mjs"
+      ],
+      "description": "首选 node 可执行文件；留空用当前进程"
+    },
+    {
+      "key": "models.sensevoice-small",
+      "domain": "models",
+      "env": "ASR_MODEL_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/voice-direction"
+      ],
+      "description": "SenseVoice Small 权重目录（ASR 与情绪识别）"
+    },
+    {
+      "key": "models.birefnet-matting",
+      "domain": "models",
+      "env": "BIREFNET_MODEL_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/image-agent"
+      ],
+      "description": "BiRefNet 抠像权重目录"
+    },
+    {
+      "key": "models.indextts2.latest",
+      "domain": "models",
+      "env": "INDEXTTS2_MODEL_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/voice-direction"
+      ],
+      "description": "IndexTTS2 当前主用版本目录"
+    },
+    {
+      "key": "models.indextts2.v250911",
+      "domain": "models",
+      "env": "INDEXTTS2_V250911_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/voice-direction"
+      ],
+      "description": "IndexTTS2 2025-09-11 初版目录（保留作回退）"
+    },
+    {
+      "key": "models.rvc-uvr5",
+      "domain": "models",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/seed-vc/SKILL.md"
+      ],
+      "description": "RVC UVR5 人声分离模型目录"
+    },
+    {
+      "key": "models.seed-vc",
+      "domain": "models",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/seed-vc"
+      ],
+      "description": "Seed-VC 换音色模型目录"
+    },
+    {
+      "key": "tools.tts-server",
+      "domain": "tools",
+      "env": null,
+      "envAliases": [
+        "GRADIO_CLIENT_DIR"
+      ],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/voice-direction"
+      ],
+      "description": "IndexTTS2 WebUI/Gradio 客户端工作副本目录（只在 Gradio 回退路线用到）"
+    },
+    {
+      "key": "outputs.video",
+      "domain": "outputs",
+      "env": "GRS_VIDEO_OUT_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "视频成品归档目录（验收通过的进其下 AI成品/）"
+    },
+    {
+      "key": "outputs.video-ai12",
+      "domain": "outputs",
+      "env": "AI12_VIDEO_OUT_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "12AI 通道出片的默认归档目录"
+    },
+    {
+      "key": "outputs.image",
+      "domain": "outputs",
+      "env": "IMAGE_OUT_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/image-agent",
+        "skills/keyshot-pipeline"
+      ],
+      "description": "图片成品归档目录"
+    },
+    {
+      "key": "outputs.tts",
+      "domain": "outputs",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/voice-direction"
+      ],
+      "description": "语音成品归档目录"
+    },
+    {
+      "key": "endpoints.compute.url",
+      "domain": "endpoints",
+      "env": "TTS_SERVER_URL",
+      "envAliases": [
+        "INDEXTTS2_SERVER_URL"
+      ],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/voice-direction"
+      ],
+      "description": "已配置的远程语音服务地址（Gradio 接口）"
+    },
+    {
+      "key": "endpoints.compute2.url",
+      "domain": "endpoints",
+      "env": "COMPUTE2_SERVER_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "已配置的远程视频生成服务地址（可选加速节点）"
+    },
+    {
+      "key": "endpoints.grs.base-url",
+      "domain": "endpoints",
+      "env": "GRS_BASE_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://grsai.dakka.com.cn",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs",
+        "tools/lib/model_catalog.mjs",
+        "tools/lib/provider_keys.mjs",
+        "skills/video-gen-agent",
+        "skills/image-agent"
+      ],
+      "description": "GRS 通道 API 基址"
+    },
+    {
+      "key": "endpoints.grs.alt-base-url",
+      "domain": "endpoints",
+      "env": "GRS_ALT_BASE_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://grsaiapi.com",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs"
+      ],
+      "description": "GRS 备用镜像基址"
+    },
+    {
+      "key": "endpoints.ai12.base-url",
+      "domain": "endpoints",
+      "env": "AI12_BASE_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://cdn.12ai.org",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs",
+        "tools/lib/provider_keys.mjs",
+        "skills/video-gen-agent",
+        "skills/image-agent"
+      ],
+      "description": "12AI 通道 API 基址"
+    },
+    {
+      "key": "endpoints.ai12.direct-base-url",
+      "domain": "endpoints",
+      "env": "AI12_DIRECT_BASE_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://api.12ai.org",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs"
+      ],
+      "description": "12AI 直连端点基址"
+    },
+    {
+      "key": "endpoints.grs.timeout-sec",
+      "domain": "endpoints",
+      "env": "GRS_TIMEOUT_SEC",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "number",
+      "enum": null,
+      "default": 600,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "GRS 生图接口超时秒数（生图排队可能很久，600 秒是脚本实测兜底）"
+    },
+    {
+      "key": "endpoints.ai12.timeout-sec",
+      "domain": "endpoints",
+      "env": "AI12_TIMEOUT_SEC",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "number",
+      "enum": null,
+      "default": 900,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "12AI 生图接口超时秒数（比 GRS 更慢，900 秒是脚本实测兜底）"
+    },
+    {
+      "key": "deploys.ai-audio-video",
+      "domain": "deploys",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "work",
+      "owners": [
+        "skills/ai-audio-video-deploy"
+      ],
+      "description": "AI 音乐与音效模型在本机的历史部署根目录"
+    },
+    {
+      "key": "peers.compute.host",
+      "domain": "peers",
+      "env": "COMPUTE_HOST",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/voice-direction",
+        "skills/video-gen-agent"
+      ],
+      "description": "已配置的远程语音/视频推理节点访问地址"
+    },
+    {
+      "key": "peers.compute2.host",
+      "domain": "peers",
+      "env": "COMPUTE2_HOST",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/video-gen-agent"
+      ],
+      "description": "已配置的远程视频推理节点访问地址"
+    },
+    {
+      "key": "runtime.env-file",
+      "domain": "runtime",
+      "env": "APP_RUNTIME_ENV",
+      "envAliases": [
+        "GRS_ENV_FILE"
+      ],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/provider_keys.mjs",
+        "tools/lib/platform.mjs",
+        "skills/image-agent",
+        "skills/video-gen-agent"
+      ],
+      "description": "项目 runtime 配置文件的显式路径；不设则不回退，绝不内置默认路径；新配置一律用规范名。"
+    },
+    {
+      "key": "runtime.codex-home",
+      "domain": "runtime",
+      "env": "CODEX_HOME",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/provider_keys.mjs",
+        "skills/host-detect"
+      ],
+      "description": "Codex 配置目录；留空用 <home>/.codex"
+    },
+    {
+      "key": "runtime.model-cache",
+      "domain": "runtime",
+      "env": "SUBAGENT_MODEL_CACHE",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/model_catalog.mjs"
+      ],
+      "description": "子代理模型目录缓存文件；留空用 <agentsHome>/config/subagent-models.json"
+    },
+    {
+      "key": "runtime.model-ttl-hours",
+      "domain": "runtime",
+      "env": "SUBAGENT_MODEL_TTL_HOURS",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "number",
+      "enum": null,
+      "default": 168,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/model_catalog.mjs"
+      ],
+      "description": "模型目录缓存有效期（小时）"
+    },
+    {
+      "key": "runtime.model-unavailable-ttl-hours",
+      "domain": "runtime",
+      "env": "SUBAGENT_UNAVAILABLE_TTL_HOURS",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "number",
+      "enum": null,
+      "default": 24,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/model_catalog.mjs"
+      ],
+      "description": "不可用模型的缓存有效期（小时）"
+    },
+    {
+      "key": "runtime.model-timeout-ms",
+      "domain": "runtime",
+      "env": "SUBAGENT_CATALOG_TIMEOUT_MS",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 15000,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/model_catalog.mjs"
+      ],
+      "description": "模型目录拉取超时毫秒数"
+    },
+    {
+      "key": "runtime.config-quiet",
+      "domain": "runtime",
+      "env": "AGENT_CONFIG_QUIET",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "boolean",
+      "enum": null,
+      "default": false,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/gen-config-templates.mjs"
+      ],
+      "description": "设为 1 时关闭配置迁移提示（提示只走 stderr）"
+    },
+    {
+      "key": "runtime.checks-json",
+      "domain": "runtime",
+      "env": "AGENT_CONFIG_JSON",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "boolean",
+      "enum": null,
+      "default": false,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/gen-config-templates.mjs"
+      ],
+      "description": "配置 CLI 默认输出 JSON（等同于每条命令都带 --json）"
+    },
+    {
+      "key": "runtime.network-retry",
+      "domain": "runtime",
+      "env": "AGENT_HTTP_RETRY",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 2,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs"
+      ],
+      "description": "云端接口失败后的重试次数"
+    },
+    {
+      "key": "secrets.grs.api-key",
+      "domain": "secrets",
+      "env": "GRS_API_KEY",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "secret",
+      "enum": null,
+      "default": null,
+      "sensitive": true,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/provider_keys.mjs",
+        "skills/image-agent",
+        "skills/video-gen-agent"
+      ],
+      "description": "GRS 通道 API 密钥（只从环境变量或 runtime 配置文件读，禁止写进本机配置）"
+    },
+    {
+      "key": "secrets.ai12.api-key",
+      "domain": "secrets",
+      "env": "AI12_API_KEY",
+      "envAliases": [
+        "TWELVEAI_API_KEY"
+      ],
+      "configAliases": [],
+      "type": "secret",
+      "enum": null,
+      "default": null,
+      "sensitive": true,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/provider_keys.mjs",
+        "skills/image-agent",
+        "skills/video-gen-agent"
+      ],
+      "description": "12AI 通道 API 密钥（只从环境变量或 runtime 配置文件读）"
+    },
+    {
+      "key": "secrets.gemini.api-key",
+      "domain": "secrets",
+      "env": "GEMINI_API_KEY",
+      "envAliases": [
+        "GOOGLE_API_KEY"
+      ],
+      "configAliases": [],
+      "type": "secret",
+      "enum": null,
+      "default": null,
+      "sensitive": true,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/provider_keys.mjs",
+        "skills/ui-build/visual/scripts/lib/gemini_key.py"
+      ],
+      "description": "Gemini 官方通道 API 密钥（与 12AI 通道二选一；Google AI Studio 旧名 GOOGLE_API_KEY 仍认）"
+    },
+    {
+      "key": "secrets.github.token",
+      "domain": "secrets",
+      "env": "GITHUB_TOKEN",
+      "envAliases": [
+        "GH_TOKEN"
+      ],
+      "configAliases": [],
+      "type": "secret",
+      "enum": null,
+      "default": null,
+      "sensitive": true,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/github-auth",
+        "skills/open-sourcing",
+        "skills/skill-sync"
+      ],
+      "description": "GitHub 访问令牌"
+    },
+    {
+      "key": "endpoints.ai12.video-timeout-sec",
+      "domain": "endpoints",
+      "env": "AI12_VIDEO_TIMEOUT_SEC",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "number",
+      "enum": null,
+      "default": 3600,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent/scripts/ai12_video_call.mjs"
+      ],
+      "description": "12AI 视频生成轮询超时秒数"
+    },
+    {
+      "key": "endpoints.grs.video-timeout-sec",
+      "domain": "endpoints",
+      "env": "GRS_VIDEO_TIMEOUT_SEC",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "number",
+      "enum": null,
+      "default": 1800,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent/scripts/grs_h3_call.mjs"
+      ],
+      "description": "GRS 视频生成轮询超时秒数"
+    },
+    {
+      "key": "models.indextts2.home",
+      "domain": "models",
+      "env": "INDEXTTS2_DIR",
+      "envAliases": [
+        "INDEXTTS2_WEBUI"
+      ],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/lib/direct-tts-core.mjs"
+      ],
+      "description": "IndexTTS2 安装根目录（也是 INDEXTTS2_WEBUI 的默认父目录）"
+    },
+    {
+      "key": "models.indextts2.python",
+      "domain": "models",
+      "env": "INDEXTTS2_PYTHON",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/lib/direct-tts-core.mjs"
+      ],
+      "description": "IndexTTS2 所用 Python 解释器"
+    },
+    {
+      "key": "models.rvc-uvr5.home",
+      "domain": "models",
+      "env": "RVC_SEPARATE_HOME",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/seed-vc/SKILL.md"
+      ],
+      "description": "RVC UVR5 工作目录"
+    },
+    {
+      "key": "models.rvc-uvr5.python",
+      "domain": "models",
+      "env": "RVC_SEPARATE_PYTHON",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/seed-vc/SKILL.md"
+      ],
+      "description": "RVC UVR5 所用 Python 解释器"
+    },
+    {
+      "key": "models.seed-vc.home",
+      "domain": "models",
+      "env": "SEED_VC_HOME",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/seed-vc/scripts/seed-vc.mjs"
+      ],
+      "description": "Seed-VC 安装根目录"
+    },
+    {
+      "key": "models.seed-vc.python",
+      "domain": "models",
+      "env": "SEED_VC_PYTHON",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/seed-vc/scripts/seed-vc.mjs"
+      ],
+      "description": "Seed-VC 所用 Python 解释器"
+    },
+    {
+      "key": "outputs.image-max-download-mb",
+      "domain": "outputs",
+      "env": "AI12_MAX_DOWNLOAD_MB",
+      "envAliases": [
+        "GRS_MAX_DOWNLOAD_MB"
+      ],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 50,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/image-agent"
+      ],
+      "description": "生图结果单次下载体积上限（MB），超过即中止而不是悄悄截断；12AI 与 GRS 共用"
+    },
+    {
+      "key": "outputs.video-max-download-mb",
+      "domain": "outputs",
+      "env": "AI12_VIDEO_MAX_DOWNLOAD_MB",
+      "envAliases": [
+        "GRS_VIDEO_MAX_DOWNLOAD_MB"
+      ],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 800,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent/scripts/ai12_video_call.mjs",
+        "skills/video-gen-agent/scripts/grs_h3_call.mjs"
+      ],
+      "description": "视频成品下载体积上限（MB），两个通道共用"
+    },
+    {
+      "key": "paths.agents-home",
+      "domain": "paths",
+      "env": "AGENT_HOME",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "knowledge/tools/check.mjs"
+      ],
+      "description": "共享库根目录，值就是 .agents 本体（默认 ~/.agents）。AGENT_ASSET_HOME 是另一档语义——它可能指家目录，需要补一层 .agents，所以由 resolveAgentsHome 统一归一，不在这当别名"
+    },
+    {
+      "key": "paths.credentials-home",
+      "domain": "paths",
+      "env": "AGENT_CREDENTIAL_HOME",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/credential_store.mjs"
+      ],
+      "description": "凭据存放目录（默认 ~/.agents/local/credentials）"
+    },
+    {
+      "key": "paths.dsh-home",
+      "domain": "paths",
+      "env": "DSH_HOME",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/github-auth/scripts/gh_token.mjs"
+      ],
+      "description": "DSH 用户目录（默认 ~/.dsh）"
+    },
+    {
+      "key": "paths.project-root",
+      "domain": "paths",
+      "env": "AGENT_PROJECT_ROOT",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/host-detect/scripts/detect_host.mjs"
+      ],
+      "description": "当前项目根目录提示；留空由宿主注入"
+    },
+    {
+      "key": "runtime.ai12-image-model",
+      "domain": "runtime",
+      "env": "IMAGE_MODEL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string",
+      "enum": null,
+      "default": "gemini-3-pro-image",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/image-agent/scripts/image_call.mjs"
+      ],
+      "description": "12AI 出图默认模型（-m 优先）"
+    },
+    {
+      "key": "runtime.bootstrap-repo-root",
+      "domain": "runtime",
+      "env": "AGENT_CONFIG_REPO_ROOT",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/gen-config-templates.mjs"
+      ],
+      "description": "引导期变量：让模板生成脚本在临时副本上跑回归，此时配置内核还没加载，故由脚本直接读"
+    },
+    {
+      "key": "runtime.tts-backend",
+      "domain": "runtime",
+      "env": "TTS_BACKEND",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "enum",
+      "enum": [
+        "auto",
+        "remote",
+        "local"
+      ],
+      "default": "auto",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/lib/tts-router.mjs"
+      ],
+      "description": "TTS 后端选择：auto（远端优先，失败回退本机）/ remote / local"
+    },
+    {
+      "key": "runtime.tts-loading-file",
+      "domain": "runtime",
+      "env": "TTS_LOADING_FILE",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/lib/direct-tts-core.mjs"
+      ],
+      "description": "TTS worker 加载期心跳文件位置，默认落在 paths.tts-state 目录下"
+    },
+    {
+      "key": "runtime.tts-min-start-free-mb",
+      "domain": "runtime",
+      "env": "TTS_MIN_START_FREE_MB",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 6500,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/lib/direct-tts-core.mjs"
+      ],
+      "description": "拉起本机 TTS worker 前要求的最小空闲内存（MB）"
+    },
+    {
+      "key": "runtime.tts-remote-enabled",
+      "domain": "runtime",
+      "env": "TTS_REMOTE_ENABLED",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "boolean",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/lib/tts-router.mjs"
+      ],
+      "description": "是否优先走已配置的远程推理节点；留空按 auto 判定"
+    },
+    {
+      "key": "runtime.tts-singleton-port",
+      "domain": "runtime",
+      "env": "TTS_SINGLETON_PORT",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 8731,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/lib/direct-tts-core.mjs"
+      ],
+      "description": "本机 TTS worker 单例锁端口"
+    },
+    {
+      "key": "runtime.tts-worker-script",
+      "domain": "runtime",
+      "env": "TTS_WORKER_SCRIPT",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/voice/scripts/lib/direct-tts-core.mjs"
+      ],
+      "description": "本机 TTS worker 脚本路径，默认取技能目录内的 direct_tts_worker.py"
+    },
+    {
+      "key": "runtime.video-prompt-max-chars",
+      "domain": "runtime",
+      "env": "AI12_VIDEO_PROMPT_MAX",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 5000,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/video-gen-agent/scripts/ai12_video_call.mjs"
+      ],
+      "description": "视频提示词长度上限（字符）"
+    },
+    {
+      "key": "tools.python-bin",
+      "domain": "tools",
+      "env": "PYTHON_BIN",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/voice-direction",
+        "skills/image-agent"
+      ],
+      "description": "通用 Python 解释器（各模型目录内的解释器优先）"
+    },
+    {
+      "key": "tools.qq-voice-sdk",
+      "domain": "tools",
+      "env": "QQ_VOICE_SDK_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/voice-direction/SKILL.md"
+      ],
+      "description": "QQ 语音条发送所用 SDK 目录"
+    },
+    {
+      "key": "paths.shared-backup-root",
+      "domain": "paths",
+      "env": "SHARED_BACKUP_ROOT",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/skill-authoring"
+      ],
+      "description": "共享备份产物目录（AGENTS.md 与 skills/knowledge 的备份落点）"
+    },
+    {
+      "key": "tools.ffmpeg.bin",
+      "domain": "tools",
+      "env": "FFMPEG_BIN",
+      "envAliases": [
+        "FFMPEG"
+      ],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/video-gen-agent",
+        "skills/wechat-dialog-analysis/scripts/voice_to_text.py"
+      ],
+      "description": "ffmpeg 可执行文件路径（旧简短名 FFMPEG 已登记为别名，wechat-dialog-analysis 等脚本仍认）"
+    },
+    {
+      "key": "runtime.tts-idle-exit-sec",
+      "domain": "runtime",
+      "env": "TTS_IDLE_EXIT_SECONDS",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 600,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/direct_tts_worker.py"
+      ],
+      "description": "TTS worker 队列连续空闲多久自动退出并释放显存（秒）"
+    },
+    {
+      "key": "runtime.tts-warn-free-mb",
+      "domain": "runtime",
+      "env": "TTS_WARN_FREE_MB",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 4000,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/direct_tts_worker.py"
+      ],
+      "description": "worker 句前检查：整卡空闲低于此值先清缓存重试一次（MB）"
+    },
+    {
+      "key": "runtime.tts-fail-free-mb",
+      "domain": "runtime",
+      "env": "TTS_FAIL_FREE_MB",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 1500,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/direct_tts_worker.py"
+      ],
+      "description": "worker 最小安全垫：整卡空闲低于此值跳过该句，避免驱动把显存溢出到内存（MB）"
+    },
+    {
+      "key": "runtime.tts-mid-warn-free-mb",
+      "domain": "runtime",
+      "env": "TTS_MID_WARN_FREE_MB",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 2000,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/direct_tts_worker.py"
+      ],
+      "description": "生成过程中整卡空闲低于此值即告警（MB）"
+    },
+    {
+      "key": "runtime.tts-leak-delta-mb",
+      "domain": "runtime",
+      "env": "TTS_LEAK_DELTA_MB",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 400,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/direct_tts_worker.py"
+      ],
+      "description": "判定显存缓慢泄漏的单次增量阈值：reserved 连续上涨超过此值计一次泄漏信号（MB）"
+    },
+    {
+      "key": "runtime.tts-hard-reserved-mb",
+      "domain": "runtime",
+      "env": "TTS_HARD_RESERVED_MB",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 9500,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/direct_tts_worker.py"
+      ],
+      "description": "worker 进程 reserved 显存硬上限，超过视为异常膨胀并触发清理/重启判断（MB）"
+    },
+    {
+      "key": "runtime.tts-leak-restart-after",
+      "domain": "runtime",
+      "env": "TTS_LEAK_RESTART_AFTER",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 3,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/direct_tts_worker.py"
+      ],
+      "description": "连续多少次泄漏信号后重启 worker"
+    },
+    {
+      "key": "secrets.mapbox.token",
+      "domain": "secrets",
+      "env": "REMOTION_MAPBOX_TOKEN",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "secret",
+      "enum": null,
+      "default": null,
+      "sensitive": true,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/config.mjs"
+      ],
+      "description": "Mapbox 访问令牌（PV 流程属私人机专用，工作电脑不装对应技能）"
+    },
+    {
+      "key": "secrets.maptiler.key",
+      "domain": "secrets",
+      "env": "REMOTION_MAPTILER_KEY",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "secret",
+      "enum": null,
+      "default": null,
+      "sensitive": true,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/config.mjs"
+      ],
+      "description": "MapTiler 访问密钥（PV 流程属私人机专用，工作电脑不装对应技能）"
+    },
+    {
+      "key": "peers.mailbox.share",
+      "domain": "peers",
+      "env": "AGENT_MAILBOX_SHARE",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/config.mjs"
+      ],
+      "description": "已配置的共享邮箱位置；换环境即失效，必须由本机配置或参数显式给出"
+    },
+    {
+      "key": "tools.topaz.model-dir",
+      "domain": "tools",
+      "env": "TVAI_MODEL_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "skills/video-gen-agent/SKILL.md"
+      ],
+      "description": "Topaz Video AI 模型目录（超分滤镜 tvai_up 需要；模型名用 prob-4）"
+    },
+    {
+      "key": "runtime.asr-device",
+      "domain": "runtime",
+      "env": "ASR_DEVICE",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/asr_transcribe.py"
+      ],
+      "description": "SenseVoice ASR 推理设备（如 cuda:0 / cpu）；不设则自动探测 CUDA，无 GPU 回退 cpu"
+    },
+    {
+      "key": "runtime.tts-clear-ref-cache",
+      "domain": "runtime",
+      "env": "TTS_CLEAR_REF_CACHE",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "boolean",
+      "enum": null,
+      "default": true,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/voice/scripts/direct_tts_worker.py"
+      ],
+      "description": "TTS worker 每批开始前是否清空参考音缓存（1/true 清，0/false 保留，排障用）"
+    },
+    {
+      "key": "secrets.elevenlabs.api-key",
+      "domain": "secrets",
+      "env": "ELEVENLABS_API_KEY",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "secret",
+      "enum": null,
+      "default": null,
+      "sensitive": true,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/config.mjs"
+      ],
+      "description": "ElevenLabs TTS API 密钥（PV 流程属私人机专用，工作电脑不装对应技能）"
+    },
+    {
+      "key": "secrets.google-maps.api-key",
+      "domain": "secrets",
+      "env": "REMOTION_GOOGLE_MAPS_API_KEY",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "secret",
+      "enum": null,
+      "default": null,
+      "sensitive": true,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/config.mjs"
+      ],
+      "description": "Google Maps API 密钥（PV 流程属私人机专用，工作电脑不装对应技能）"
+    },
+    {
+      "key": "privacy.project-names",
+      "domain": "privacy",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string[]",
+      "enum": null,
+      "default": [],
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "knowledge/tools/check.mjs"
+      ],
+      "description": "本机私人项目名清单；用于守卫扫描共享仓库里是否残留项目名。新增项目只改本机配置，不改守卫代码"
+    },
+    {
+      "key": "privacy.project-domains",
+      "domain": "privacy",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string[]",
+      "enum": null,
+      "default": [],
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "knowledge/tools/check.mjs"
+      ],
+      "description": "本机私人项目对外域名清单；守卫据此发现共享正文里的域名泄漏"
+    },
+    {
+      "key": "privacy.project-paths",
+      "domain": "privacy",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string[]",
+      "enum": null,
+      "default": [],
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "knowledge/tools/check.mjs"
+      ],
+      "description": "本机私人项目的绝对路径前缀清单；守卫据此发现共享正文里的路径泄漏"
+    },
+    {
+      "key": "privacy.projects",
+      "domain": "privacy",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "object",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/project-root.mjs",
+        "skills/host-detect/scripts/hostctl.mjs"
+      ],
+      "description": "本机项目登记表：项目名 → {path, copy, note?}，path 必须指向含 AGENTS.md 的项目根，旧副本用 copy 列出并注明用途。任务只说项目名时据此定位，不靠目录名相似度猜。结构共享、取值只在本机配置"
+    },
+    {
+      "key": "privacy.project-roots",
+      "domain": "privacy",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string[]",
+      "enum": null,
+      "default": [],
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "knowledge/tools/check.mjs"
+      ],
+      "description": "私人项目在 external:// 里使用的根名；守卫据此拦截私人外部指针进共享索引"
+    },
+    {
+      "key": "privacy.private-skills",
+      "domain": "privacy",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string[]",
+      "enum": null,
+      "default": [],
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "knowledge/tools/check.mjs"
+      ],
+      "description": "本机私有技能名清单（只在本机存在、不进共享仓库）；守卫据此豁免这些技能里出现的本机项目路径与机器身份，新增私有技能只改本机配置，不改守卫代码"
+    },
+    {
+      "key": "privacy.online-hosts",
+      "domain": "privacy",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string[]",
+      "enum": null,
+      "default": [],
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "knowledge/tools/check.mjs"
+      ],
+      "description": "私人项目线上服务器 IP 清单；守卫据此发现公网 IP 泄漏"
+    },
+    {
+      "key": "privacy.deploy-roots",
+      "domain": "privacy",
+      "env": null,
+      "envAliases": [],
+      "configAliases": [],
+      "type": "string[]",
+      "enum": null,
+      "default": [],
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "knowledge/tools/check.mjs"
+      ],
+      "description": "私人项目线上部署目录清单；守卫据此发现部署路径泄漏"
+    },
+    {
+      "key": "work.project-names",
+      "domain": "work",
+      "type": "string[]",
+      "env": null,
+      "default": [],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/skill-classify.mjs"
+      ],
+      "description": "工作项目名清单（公司项目）。与 privacy.project-names 语义相反：这些名字出现在共享仓库里是正常的，工作电脑必须装对应技能。用于把「工作项目」从「私人项目」里区分出来。",
+      "envAliases": [],
+      "configAliases": [],
+      "enum": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ]
+    }
+  ]
+}

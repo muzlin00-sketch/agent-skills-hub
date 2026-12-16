@@ -1,0 +1,4 @@
+interface:
+  display_name: "范围纪律"
+  short_description: "聚焦任务必需的最小改动与输入，不脑补无关背景或过度设计，同时实测核清关联影响"
+  default_prompt: "使用 $scope-discipline 审视当前方案：剔除无关背景与过度抽象，同时确保改动触及的真实引用与边界已实测核清。"

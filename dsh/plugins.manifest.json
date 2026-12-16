@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "description": "DSH 第三方与自定义插件同步基线。只登记用户额外安装的插件与自定义改动源码；DSH 官方内置插件随 DSH 自身更新，不纳入本清单。",
+  "conventions": {
+    "referenceVersion": "基线机器上的参考版本，不是跨设备强制锁定；新设备可安装同版本或与当前 DSH 兼容的版本。",
+    "npmInstall": "在目标 profile 中安装指定包（plugin_manager 的 install_bundle，或 `dsh plugin --profile <profile> add --save-exact <包>@<版本>`），并确认包名已列入该 profile 的 package.json 中 dsh.profile.bundles。",
+    "gitInstall": "只登记仓库地址；克隆到本机独立目录后以 `link:<本地克隆路径>` 挂载，不把第三方源码、语音包或资源拷入本仓。",
+    "customInstall": "仅自研或自定义改动、且没有独立上游托管的代码随本仓同步到 `dsh/plugins/`；默认状态与启用方式见条目。",
+    "boundary": "本清单不记录凭据、本机绝对路径、内网地址、私有域名、日志、截图或构建产物。"
+  },
+  "npmPlugins": [
+    {
+      "name": "@linxin666/dsh-client-ui-skill-explorer",
+      "referenceVersion": "0.4.26",
+      "purpose": "技能中心：在 Web 界面按来源浏览已加载技能，并启停、新建或删除技能。",
+      "listedInProfileBundles": true,
+      "install": "npm：安装本包并列入 profile bundles；模板中的 `web-ui-skill-explorer` 启用行配合本包使用。"
+    },
+    {
+      "name": "@linxin666/dsh-remote-web-ui",
+      "referenceVersion": "0.4.22",
+      "purpose": "扫码配对的 Web 远程访问层：手机/PC 共用同一界面，支持局域网绑定、设备上限与受信任 Host。",
+      "listedInProfileBundles": true,
+      "install": "npm：安装本包并列入 profile bundles；配对基址、绑定地址、受信任 Host 与设备上限属本机覆盖，只在目标机器配置。"
+    },
+    {
+      "name": "@liustack/modsearch",
+      "referenceVersion": "5.10.17",
+      "purpose": "多引擎联网搜索、页面读取与平台搜索工具；模板的搜索组合使用本包注册的 `searchProvider: modsearch`。",
+      "listedInProfileBundles": true,
+      "install": "npm：安装本包并列入 profile bundles；模板中的 `web` 行按需保留。"
+    },
+    {
+      "name": "@michengai/dsh-skills-manager",
+      "referenceVersion": "1.5.11",
+      "purpose": "在 DSH 中统一加载、启停并安全管理本机 Agent Skills。",
+      "listedInProfileBundles": true,
+      "install": "npm：安装本包并列入 profile bundles。"
+    },
+    {
+      "name": "@xmanrui/dsh-im",
+      "referenceVersion": "5.14.0",
+      "purpose": "把微信、飞书、企业微信、钉钉、QQ、Telegram、WhatsApp、Slack、Discord、Matrix 等 IM 渠道接入 DSH。",
+      "listedInProfileBundles": true,
+      "install": "npm：安装本包并列入 profile bundles；各渠道凭据与账号配置只存目标机器的凭据库或本机配置。"
+    },
+    {
+      "name": "ds-harness-remote",
+      "referenceVersion": "0.6.11",
+      "purpose": "P2P 端到端加密远程访问插件，为外部网页或移动端提供远控通道。",
+      "listedInProfileBundles": true,
+      "install": "npm：安装本包并列入 profile bundles；启用角色、远端服务地址、后端与端口等按机器配置，不写入本清单。"
+    },
+    {
+      "name": "dsh-free-search",
+      "referenceVersion": "1.1.1",
+      "purpose": "免密钥多引擎联网搜索：引擎池、自动路由与回退、跨源合并和网页抓取，注册 `fs-quality-fetch` 抓取 provider。",
+      "listedInProfileBundles": true,
+      "install": "npm：安装本包并列入 profile bundles；模板的 `web.fetchProvider: fs-quality-fetch` 由本包注册，停用本包前先调整该行。"
+    },
+    {
+      "name": "dsh-hot-reload",
+      "referenceVersion": "0.2.4",
+      "purpose": "DSH 插件热重载（HMR）：尽量就地替换插件，重载失败时回滚旧版本并提示手动重启。",
+      "listedInProfileBundles": true,
+      "install": "npm：安装本包并列入 profile bundles。"
+    },
+    {
+      "name": "dsh-ops",
+      "referenceVersion": "0.5.7",
+      "purpose": "面向 DSH 的原生文件与 PTC 工具集，支持 Windows、Linux 与 macOS。",
+      "listedInProfileBundles": false,
+      "install": "npm：在基线中仅作为 profile dependency 声明，未列入 dsh.profile.bundles；需要时再按当前 DSH 版本显式启用。"
+    },
+    {
+      "name": "dshmarket",
+      "referenceVersion": "1.88.2",
+      "purpose": "DSH 内的可视化社区插件市场：浏览、搜索并一键安装插件。",
+      "listedInProfileBundles": true,
+      "install": "npm：安装本包并列入 profile bundles。"
+    }
+  ],
+  "gitPlugins": [
+    {
+      "name": "dsh-whale-widget",
+      "referenceVersion": "0.4.0",
+      "repo": "https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget",
+      "purpose": "DSH Web 界面右下角的 DeepSeek 余额/用量小鲸鱼挂件，含自定义泡泡、音效与角色资源。",
+      "listedInProfileBundles": true,
+      "mountSpec": "link:<LOCAL_CLONE_DIR>",
+      "install": "git：把仓库克隆到本机独立目录后，以 `link:<本地克隆路径>` 作为依赖 spec 挂载，并把 `dsh-whale-widget` 列入 profile bundles；其自带 bundle patch 负责挂载，模板另保留显式的 `dsh-whale-widget` 启用行。不要把源码、语音包或资源拷入本仓。"
+    }
+  ],
+  "customPlugins": [
+    {
+      "name": "subagent-model-gate",
+      "path": "dsh/plugins/subagent-model-gate/index.js",
+      "enabledByDefault": false,
+      "purpose": "宿主侧子代理选模闸门：在 subagents 的 startActivation、sendMessage 与 prompt 三个接缝，校验每次派发或续聊是否落在「设置 → 插件 → 子智能体 → 模型选择」的已勾选路由上；无法判定或未授权时拒绝，不静默替换模型。",
+      "install": "随本仓同步的 ESM 插件，入口为 `dsh/plugins/subagent-model-gate/index.js`。在目标机器把 cordis.patch.template.yml 中 subagent-model-gate 行的 `<DSH_HUB_DIR>` 替换为本仓实际绝对路径；默认 `disabled: true`（基线采用继承父模型模式）。需要强制选模校验时改为 `disabled: false` 并重启 DSH。",
+      "notes": "运行日志 gate.log* 与测试运行环境 test/runtime/ 只在运行机产生，不入库；真实依赖测试可用随附的 extract-runtime.mjs 重新生成运行环境。"
+    }
+  ]
+}

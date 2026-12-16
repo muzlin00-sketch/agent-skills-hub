@@ -1,0 +1,6 @@
+interface:
+  display_name: "微信对话分析"
+  short_description: "按本人账号、指定联系人与时间范围分析可验证互动信号"
+  default_prompt: "使用 $wechat-dialog-analysis 按当前授权分析指定对话，区分消息事实、行为信号和推断。"
+policy:
+  allow_implicit_invocation: true

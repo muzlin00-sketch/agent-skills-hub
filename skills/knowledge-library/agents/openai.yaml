@@ -1,0 +1,4 @@
+interface:
+  display_name: "共享知识管理"
+  short_description: "按需检索、编写、整理长期知识并校验索引"
+  default_prompt: "把这次踩到的坑按共享知识库规范整理成一条知识条目，归好类并更新索引。"

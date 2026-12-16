@@ -1,0 +1,51 @@
+---
+name: skill-sync
+description: 在新设备接入经验仓、同步跨设备通用资产、日常提交经验更新或处理 Git 同步冲突时使用；覆盖技能、全局提示词、知识库、工具脚本及可移植的 DSH 插件与预设配置。不负责同步本机凭据、私人项目技能或公司内网与具体项目运维内容。
+scope: universal
+---
+
+# GitHub 经验仓多设备同步
+
+公开 GitHub 经验仓 `muzlin00-sketch/agent-skills-hub` 是个人开发机、公司开发机、Mac 等设备唯一的 Agent 通用经验中心。各设备克隆同一仓库，以标准 Git 历史协作；共享范围包括 `AGENTS.md`、技能、知识库、跨平台工具，以及可移植的 DSH 插件与预设配置。
+
+## 新设备接入
+
+1. 将公开 GitHub 经验仓克隆到该设备计划使用的资产目录。
+2. 在仓库根执行 `node scripts/bootstrap-skills.mjs apply` 与 `node scripts/link-agents.mjs apply`，按输出建立技能及全局提示词入口；入口统一指向仓库真源。
+3. 在 git 外创建 `~/.agents/config/local.json`，填写此设备所需的本机路径、环境与身份配置。凭据只放 `~/.agents/config/` 或 `~/.agents/local/`，不得复制进仓库。
+4. 本地私有项目技能物理存放在 `~/.agents/local/skills-private/`，并通过 `paths.container-external` 登记；公司内网及具体项目运维技能保留在公司内网或本地外置目录，同样登记到 `paths.container-external`。这类目录本机可用，但不纳入仓库同步。
+5. 运行 `node tools/skill-governance.mjs verify`，确认入口、内容与本机配置符合治理边界。
+
+## 日常推拉闭环
+
+```bash
+git pull --rebase
+# 处理本地经验变更
+node tools/skill-governance.mjs verify
+git status --short
+git diff
+git add <明确的共享文件路径>
+git commit -m "更新共享经验"
+git push
+```
+
+推送前必须通过 `node tools/skill-governance.mjs verify`；该验证包含 `--private-guard` 隐私守卫。并复核敏感词、凭据、私人域名和内网地址，确认没有将本机或公司隔离信息纳入待提交差异。提交身份使用 GitHub noreply 邮箱。拉取先用 `git pull --rebase` 整合远端提交，检查冲突和最终差异，再按同一验证要求推送。
+
+## 冲突处理
+
+1. 保留双方变更，先阅读冲突文件及提交上下文，不以整文件覆盖代替判断。
+2. 对共享方法、流程与知识合并为一份当前终态；若内容实际属于不同适用条件，明确写成条件分支。
+3. 对不确定归属或可能涉及隐私的内容，先从共享提交中移除并核实边界；本地隔离资产不通过 Git 冲突合并。
+4. 完成后运行 `node tools/skill-governance.mjs verify`，检查差异与敏感信息，再继续提交和推送。
+
+## 共享与隔离
+
+- 入仓：通用方法论、可跨设备复用的开发/工作技能、通用知识、全局提示词、跨平台工具，以及可移植的 DSH 插件和预设骨架。
+- 不入仓：任何密钥或凭据、个人身份信息、私人项目资料、公司内网拓扑/IP、公司内网或具体项目运维内容。
+- 私人及公司专属技能通过物理外置目录隔离，并以 `paths.container-external` 挂载；不要复制到仓库后依靠标签或忽略规则假装隔离。
+- 单机取值保存在 `~/.agents/config/local.json` 与 `~/.agents/local/`，这些位置永不纳入 Git。
+
+## 相关
+
+- 技能归属与入仓判据 → [技能分类与治理](../skill-governance/SKILL.md)
+- 技能正文写法 → [技能编写规范](../skill-authoring/SKILL.md)

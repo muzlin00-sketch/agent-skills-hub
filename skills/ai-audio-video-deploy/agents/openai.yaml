@@ -1,0 +1,4 @@
+interface:
+  display_name: "音视频模型部署"
+  short_description: "规划本地音乐和音效模型环境、小样验证与分轨混音"
+  default_prompt: "使用 $ai-audio-video-deploy 核对本机环境并按任务规划部署、小样和混音验收。"

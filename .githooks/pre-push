@@ -1,0 +1,104 @@
+#!/bin/sh
+# 推送前门禁：不让未通过终验的内容、以及任何私人内容进入共享仓库。
+#
+# 为什么用 .githooks/ 而不是 .git/hooks/：后者不随 clone 分发，新机器 clone 下来是空的，
+# 等于没有守卫。配合 `git config core.hooksPath .githooks` 让规则跟着仓库走。
+#
+# 设计原则：**守卫自己出错时必须拒绝，不能静默通过**。上一版把配置读取包在 catch 里，
+# 读不到就当「没有私人技能」，守卫静默失效却显示绿灯——比没有守卫更糟。
+#
+# 覆盖两类问题：
+#   1. 私人内容混入——本次推送的提交里出现私人技能目录或私人项目名；
+#   2. 内容不合格——跑 skill-governance verify，任一校验不过就拒绝。
+#
+# 已知边界：`git push --no-verify` 能绕开本地钩子。这是 git 的宿主级逃逸口，拦不住，
+# 也不假装能拦住——真正的兜底是服务端 pre-receive 与事后 `skill-governance verify`。
+
+set -u
+
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$REPO_ROOT" || exit 0
+
+fail() {
+  printf '\n[pre-push] ✗ %s\n\n' "$1" >&2
+  exit 1
+}
+
+# ---- 1. 私人内容扫描 -------------------------------------------------------
+# 判据直接从磁盘读：SKILL.md 标了 metadata.visibility: private 的即私人技能。
+# 不走 audit 命令，因为它在「分类不一致」时退出码非 0，会把守卫的读取一起带崩。
+PRIVATE_DIRS=$(grep -rl --include=SKILL.md -E '^[[:space:]]+visibility:[[:space:]]*private' skills/ 2>/dev/null \
+  | sed -e 's|/SKILL\.md$||' | sort -u)
+
+if [ -n "$PRIVATE_DIRS" ]; then
+  while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue
+    if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+      CHANGED=$(git diff-tree --no-commit-id --name-only -r "$local_sha" 2>/dev/null)
+    else
+      CHANGED=$(git diff --name-only "$remote_sha" "$local_sha" 2>/dev/null)
+    fi
+    [ -z "$CHANGED" ] && continue
+    while IFS= read -r p; do
+      [ -z "$p" ] && continue
+      if echo "$CHANGED" | grep -q "^${p}"; then
+        printf '[pre-push] ✗ 本次推送包含私人技能目录：%s\n' "$p" >&2
+        printf '[pre-push]   工作电脑不应保留私人技能；确需提交请先与维护者确认。\n' >&2
+        exit 1
+      fi
+    done <<EOF
+$PRIVATE_DIRS
+EOF
+  done
+fi
+
+# 私人项目名：来自本机配置 privacy.project-names。
+# 读不到配置不等于没有私人项目，因此拒绝推送而不是静默跳过。
+PRIVATE_NAMES=$(node -e '
+try {
+  const {getConfig} = require("./tools/lib/config.mjs");
+  const v = getConfig("privacy.project-names", {silent: true});
+  process.stdout.write(Array.isArray(v) ? v.filter(Boolean).join("\n") : "");
+} catch (e) {
+  process.exit(3);
+}
+' 2>/dev/null)
+CFG_STATUS=$?
+if [ "$CFG_STATUS" -eq 3 ]; then
+  fail "读不到 privacy.project-names 配置，无法确认私人项目名，拒绝推送（修复本机配置后重试）"
+fi
+
+if [ -n "$PRIVATE_NAMES" ]; then
+  while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue
+    if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+      PATCH=$(git show "$local_sha" 2>/dev/null)
+    else
+      PATCH=$(git diff "$remote_sha" "$local_sha" 2>/dev/null)
+    fi
+    [ -z "$PATCH" ] && continue
+    ADDED=$(printf '%s\n' "$PATCH" | grep '^+' | grep -v '^+++')
+    while IFS= read -r n; do
+      [ -z "$n" ] && continue
+      if printf '%s\n' "$ADDED" | grep -qF -- "$n"; then
+        printf '[pre-push] ✗ 本次推送的新增内容含私人项目名「%s」\n' "$n" >&2
+        printf '[pre-push]   私人项目只留本机，不进共享仓库。\n' >&2
+        exit 1
+      fi
+    done <<EOF
+$PRIVATE_NAMES
+EOF
+  done
+fi
+
+# ---- 2. 终验 ---------------------------------------------------------------
+if [ -f tools/skill-governance.mjs ]; then
+  printf '[pre-push] 正在跑终验…\n'
+  if ! node tools/skill-governance.mjs verify >/tmp/.pre-push-verify.log 2>&1; then
+    tail -25 /tmp/.pre-push-verify.log >&2
+    fail "终验未通过，推送已拒绝（完整日志：/tmp/.pre-push-verify.log）"
+  fi
+  printf '[pre-push] ✓ 终验通过\n'
+fi
+
+exit 0

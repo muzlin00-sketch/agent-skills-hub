@@ -1,0 +1,4 @@
+interface:
+  display_name: "注册表优先"
+  short_description: "清单类内容只留一份数据源，由它生成或派发，避免硬编码与双份维护"
+  default_prompt: "使用 $registry-first 检查本次改动里的清单类内容是否有唯一来源，把硬编码和重复维护收敛到注册表。"

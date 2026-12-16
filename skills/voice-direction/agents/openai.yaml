@@ -1,0 +1,4 @@
+interface:
+  display_name: "配音指导"
+  short_description: "按语境选参考与情绪参数，以试听为主并结合音频指标复核"
+  default_prompt: "使用 $voice-direction 为这句台词选择参考音和情绪参数，并以试听结合指标复核效果。"

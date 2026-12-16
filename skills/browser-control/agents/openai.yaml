@@ -1,0 +1,4 @@
+interface:
+  display_name: "浏览器控制"
+  short_description: "分流使用 agent-browser 与 Playwright MCP 驱动真实浏览器"
+  default_prompt: "使用 $browser-control 打开……并读出页面内容"

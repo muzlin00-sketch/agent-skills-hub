@@ -1,0 +1,104 @@
+# DSH 桌面 profile 可移植补丁模板（仅第三方插件、自定义插件与按机覆盖占位）
+#
+# 用法：
+#   1. 先备份目标机器的 ~/.dsh/profiles/desktop/cordis.patch.yml。
+#   2. 只把本文件里需要的条目合并进该本机 patch（顶层是 YAML 数组），不要整文件覆盖。
+#   3. 所有 `<...>` 都是本机占位符，必须在目标机器替换；真实值只留在本机，不进仓库。
+#   4. 改完先用 DSH 的 --dump-config 校验，再按当前平台方式重启；详见 ./README.md。
+#
+# 约定：
+#   - 官方内置插件随 DSH 自身更新，不纳入本模板的插件名单。
+#   - patch 层的 `config` 是整段替换而非深合并：保留某行时按其本机完整配置填写。
+#   - 安装包与参考版本见 ./plugins.manifest.json。
+
+# ── 通用界面偏好（可按需保留）────────────────────────────────────────────────
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
+  config:
+    transcriptView: standard
+    performanceUsage: detailed
+    linkOpening: sidebar
+- id: ui-conversation
+  name: "@deepseek-ai/dsh-client-ui-conversation"
+  config:
+    busyEnter: steer
+
+# ── 第三方插件：技能中心启用行 ──────────────────────────────────────────────
+# 先按 manifest 安装 @linxin666/dsh-client-ui-skill-explorer 并列入 profile bundles。
+- id: web-ui-skill-explorer
+  name: '@linxin666/dsh-web-all/skill-explorer'
+  config:
+    plugin: '@linxin666/dsh-client-ui-skill-explorer'
+  disabled: false
+
+# ── 第三方插件：鲸鱼挂件 ────────────────────────────────────────────────────
+# 先按 manifest 把独立仓库克隆到本机目录，并以 link:<LOCAL_CLONE_DIR> 挂载；
+# 这里保留显式启用行，避免宿主组合省略包自带 patch 时挂件消失。
+- id: dsh-whale-widget
+  name: dsh-whale-widget
+  disabled: false
+
+# ── 通用界面偏好：文档预览 ──────────────────────────────────────────────────
+- id: ui-sidebar-documentpreview
+  disabled: false
+  config:
+    newFilePreview: true
+
+# ── 通用搜索组合 ────────────────────────────────────────────────────────────
+# searchProvider 由 @liustack/modsearch 注册；fetchProvider 由 dsh-free-search 注册。
+# 停用或卸载其中任一插件前，先调整/删除这里的对应配置，避免指向未注册的 provider。
+- id: web
+  name: "@deepseek-ai/dsh-web"
+  config:
+    searchProvider: modsearch
+    fetchProvider: fs-quality-fetch
+
+# ── 自定义插件：子代理选模闸门（默认停用）────────────────────────────────────
+# 把 <DSH_HUB_DIR> 替换为本仓在本机的绝对路径后再校验配置；只有需要强制按
+# 「设置 → 插件 → 子智能体 → 模型选择」校验子代理路由时，才把 disabled 改成 false 并重启 DSH。
+# 日志默认写在 index.js 同目录的 gate.log*（不入库）；启用时可用 config.logFile
+# 指向仓库外的运行目录，例如 "<DSH_LOG_DIR>/subagent-model-gate.log"。
+- insert:
+    - id: subagent-model-gate
+      name: "<DSH_HUB_DIR>/dsh/plugins/subagent-model-gate/index.js"
+      disabled: true
+      config:
+        logDecisions: true
+
+# ── 按机自选的覆盖占位区（保持注释；合并时按本机情况改写后再取消注释）──────────
+
+# 1) 模型 provider 与默认模型：按本机填写 `llm-pi-ai` 等 provider 行和默认模型行。
+#    端点、密钥引用只写本机 profile patch 或本机凭据库，不写入本仓。
+#    示例（仅示意字段）：
+#      - id: agent-default-model
+#        name: "@deepseek-ai/dsh-agent-default-model"
+#        config:
+#          provider: "<MODEL_PROVIDER_ID>"
+#          model: "<MODEL_ID>"
+
+# 2) 权限预设：按机自选 `permission`（@deepseek-ai/dsh-permission-presets）行的
+#    sandbox / approval 组合与 defaultPreset，不照抄其他机器的放权档位。
+#    示例（仅示意字段）：
+#      - id: permission
+#        name: "@deepseek-ai/dsh-permission-presets"
+#        config:
+#          defaultPreset: "<PRESET_NAME>"
+
+# 3) 子智能体选模：allowedModels 与 defaultModel 在目标机器设置页
+#    「设置 → 插件 → 子智能体 → 模型选择」维护，本仓只留占位。
+#    需要把开关写进 patch 时：
+#      - id: subagent-model-selection-settings
+#        name: "@deepseek-ai/dsh-tool-subagent/model-selection-settings"
+#        config:
+#          enabled: <true|false>
+#          allowedModels: []      # 按本机实际勾选填写
+#          defaultModel: {}       # 按本机实际默认路由填写
+
+# 4) 远程访问与受信任 Host：按机自选；不需要就整段不启用。
+#    - remote-web-ui 的 trustedHosts 与宿主 connection（@deepseek-ai/dsh-client-connection）
+#      的 trustedHosts 必须列同一组本机地址（占位：<TRUSTED_HOST>），缺一处就可能 403。
+#    - remote-web-ui 的局域网绑定、配对基址、设备上限等按当前版本另行配置，本模板不提供真实值。
+#    - ds-harness-remote 的启用角色、远端服务地址、后端与端口按机器另行配置，本模板不提供该行或任何地址。
+
+# 5) 其他本机覆盖：例如 pwsh-sandbox 的 pwsh 可执行文件路径 <PWSH_EXECUTABLE_PATH>、
+#    账号引导状态等，保持在本机配置，不入库。

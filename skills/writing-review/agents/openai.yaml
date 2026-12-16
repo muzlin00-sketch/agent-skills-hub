@@ -1,0 +1,4 @@
+interface:
+  display_name: "写文审阅"
+  short_description: "结合体裁和原文证据检查结构、文笔、模板表达与连续性"
+  default_prompt: "使用 $writing-review 审阅这份中文文稿，保留作者声音并给出有原文依据的修改方向。"

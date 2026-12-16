@@ -1,0 +1,22 @@
+{
+  "name": "dsh-web-search-duckduckgo",
+  "version": "0.1.3",
+  "description": "DSH 联网搜索扩展：基于 DuckDuckGo Lite 提供免密钥网页检索能力",
+  "interface": {
+    "displayName": "DuckDuckGo 免费联网搜索"
+  },
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "web-search", "duckduckgo"],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["lib", "cordis.patch.yml"],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT"
+}

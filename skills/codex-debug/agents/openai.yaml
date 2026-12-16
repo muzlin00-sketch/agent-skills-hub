@@ -1,0 +1,4 @@
+interface:
+  display_name: "编程客户端排障"
+  short_description: "诊断 Codex 配置来源、模型声明与工具调用故障"
+  default_prompt: "使用 $codex-debug 先检查本地版本、配置来源和错误证据，再按任务范围验证。"

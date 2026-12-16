@@ -1,0 +1,4 @@
+interface:
+  display_name: "虚构小说创作逻辑"
+  short_description: "按核心点子、世界观规则代价、人物挤压与场景升级构建小说"
+  default_prompt: "使用 $fiction-writing 围绕核心点子推导世界观规则、代价与边界，并生成紧扣规则冲突的人物与场景。"

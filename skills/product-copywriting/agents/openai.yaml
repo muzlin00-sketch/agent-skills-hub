@@ -1,0 +1,4 @@
+interface:
+  display_name: "产品界面文案与微文案"
+  short_description: "清理研发腔与内部黑话，编写面向公众的产品界面文案、套餐包装与顺畅交互引导"
+  default_prompt: "使用 $product-copywriting 审校并优化当前界面的用户可见文案与交互动线，去除内部研发腔。"

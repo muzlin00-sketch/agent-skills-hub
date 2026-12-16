@@ -1,0 +1,4 @@
+interface:
+  display_name: "技能子代理（视频生成）"
+  short_description: "选择可用通道生成视频，管理任务续查、超分与质量检查"
+  default_prompt: "使用 $video-gen-agent 根据素材与目标选择已授权的可用通道，生成视频并检查运动和段落衔接。"

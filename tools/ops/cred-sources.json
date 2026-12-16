@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "note": "凭据来源清单（唯一真源）。新增一个来源 = 在这里加一条，不用改 cred-index.ps1。路径支持 {project} 与 ~ 占位。",
+  "scannerTypes": {
+    "dpapi-registry": "本机 DPAPI 加密库（经 credential_store.py 读取，只列元数据）",
+    "credential-file": "固定结构的凭据文件（JSON/YAML），按 fields 映射取字段名，不输出值",
+    "yaml-refs": "YAML 分层结构，摊平成 section/key 列出键名",
+    "env-file": "KEY=VALUE 格式的配置文件，可按正则只保留疑似凭据键",
+    "directory": "目录内文件清单，按扩展名过滤、按修改时间取最近 N 个",
+    "ssh-config": "SSH 配置里的 Host 别名"
+  },
+  "sources": [
+    {
+      "id": "dpapi",
+      "type": "dpapi-registry",
+      "title": "DPAPI 加密库（有值的权威存储）",
+      "enabled": true,
+      "note": "取值只能走 credential_store.py get，仅程序管道"
+    },
+    {
+      "id": "dsh",
+      "type": "yaml-refs",
+      "title": "DSH 托管凭据（只列键名）",
+      "enabled": true,
+      "path": "~/.dsh/.credentials.yaml",
+      "where": "~/.dsh",
+      "idPrefix": "dsh"
+    },
+    {
+      "id": "project-env",
+      "type": "env-file",
+      "title": "项目配置",
+      "enabled": true,
+      "paths": [
+        "{project}/.env",
+        "{project}/config/runtime.env",
+        "{project}/config/secrets.env",
+        "{project}/server/.env",
+        "{project}/server/config/runtime.env"
+      ],
+      "onlySensitive": true,
+      "sensitivePattern": "KEY|TOKEN|SECRET|PASS|PWD|CRED|DSN|AUTH|SALT|PRIVATE|SIGN|CERT|WEBHOOK"
+    },
+    {
+      "id": "project-local",
+      "type": "directory",
+      "title": "本机私有目录（.local，不入 git）",
+      "enabled": true,
+      "path": "{project}/.local",
+      "extensions": [
+        ".ps1",
+        ".js",
+        ".json",
+        ".txt",
+        ".env"
+      ],
+      "recent": 8,
+      "note": "混着历史验证产物，默认只看最近改动；-All 全列"
+    },
+    {
+      "id": "ssh",
+      "type": "ssh-config",
+      "title": "SSH 别名（只列 Host 名，不打印密钥路径）",
+      "enabled": true,
+      "path": "~/.ssh/config"
+    }
+  ]
+}

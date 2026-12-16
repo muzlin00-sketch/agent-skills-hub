@@ -1,0 +1,4 @@
+interface:
+  display_name: "社会现象结构分析"
+  short_description: "把社会现象从判定差异一路追问到可追责的规则、执行者与代价"
+  default_prompt: "使用 $social-phenomenon-analysis 用九层追问分析这个社会现象背后的结构"

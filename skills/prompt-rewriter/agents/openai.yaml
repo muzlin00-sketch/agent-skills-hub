@@ -1,0 +1,4 @@
+interface:
+  display_name: "成稿整合"
+  short_description: "整合修改意见为可用成稿，保留有效参考标识与用户格式"
+  default_prompt: "使用 $prompt-rewriter 整合当前稿与修改要求，保留下游参考映射，按用户指定语言和格式交付成稿。"

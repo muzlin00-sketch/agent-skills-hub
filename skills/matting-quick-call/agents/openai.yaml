@@ -1,0 +1,4 @@
+interface:
+  display_name: "抠像快速调用"
+  short_description: "本地 BiRefNet-matting 图片/视频抠像，输出透明 PNG 或绿幕视频"
+  default_prompt: "请使用本地 BiRefNet-matting 为指定图片或视频去背景，先验证短样，再输出透明素材或绿幕预览并检查边缘。"

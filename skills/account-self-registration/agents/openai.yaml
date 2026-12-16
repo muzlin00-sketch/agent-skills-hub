@@ -1,0 +1,4 @@
+interface:
+  display_name: "账号自助注册"
+  short_description: "查登记邮箱与收信凭据、实测 IMAP 收码，再自动完成需要邮箱验证的注册"
+  default_prompt: "使用 $account-self-registration 先查登记邮箱与收信凭据并实测 IMAP，然后完成这个服务的注册，最后把账号密码交给我并登记。"

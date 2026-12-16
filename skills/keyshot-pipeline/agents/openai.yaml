@@ -1,0 +1,4 @@
+interface:
+  display_name: "关键镜头生产管线"
+  short_description: "按设定参考推进构图、精修、画风转换与镜头验收"
+  default_prompt: "使用 $keyshot-pipeline 按当前项目设定与画风制作关键镜头，按需选择阶段并记录评审缺陷。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "DSH 平台配置与重启"
+  short_description: "DSH 桌面版配置与多机复用：补丁层增强、共享安全护栏与搜索插件、preset 人设与安全重启回滚"
+  default_prompt: "使用 $dsh-platform 处理 DSH 桌面版配置、共享插件挂载、preset 人设或安全重启；改配置前先备份并校验。"

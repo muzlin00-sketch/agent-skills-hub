@@ -1,0 +1,11 @@
+title = "Agent Skills Hub gitleaks config"
+
+[extend]
+useDefault = true
+
+# 仅精确豁免 config/registry.json 中经核实为纯配置键名的那 1 条泛型 API key 误报。
+[[allowlists]]
+description = "config/registry.json 的 secrets.ai12.api-key 只是注册表键名，不是凭据"
+paths = ['''config/registry\.json$''']
+regexTarget = "line"
+regexes = ['''"key":\s*"secrets\.ai12\.api-key"''']

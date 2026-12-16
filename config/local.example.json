@@ -1,0 +1,166 @@
+{
+  "$schema": "./local.schema.json",
+  "host": {
+    "name": "<host-name>",
+    "user": "<host-user>",
+    "lan": "<host-lan>",
+    "tailscale-ip": "<host-tailscale-ip>",
+    "role": "work",
+    "profile": "work"
+  },
+  "paths": {
+    "asset-repo": "<本地克隆的 agent-skills-hub 仓库路径>",
+    "skills-container": "<技能容器目录>",
+    "container-external": [],
+    "agents-md-source": "<paths-agents-md-source 的绝对路径>",
+    "agents-md-entries": [],
+    "handoff-root": "<paths-handoff-root 的绝对路径>",
+    "tts-state": "<paths-tts-state 的绝对路径>",
+    "wechat-scan-roots": [],
+    "agents-home": "<paths-agents-home 的绝对路径>",
+    "credentials-home": "<paths-credentials-home 的绝对路径>",
+    "dsh-home": "<paths-dsh-home 的绝对路径>",
+    "project-root": "<paths-project-root 的绝对路径>",
+    "shared-backup-root": "<paths-shared-backup-root 的绝对路径>"
+  },
+  "roots": {
+    "tts-tmp": "</path/to/tts-tmp>",
+    "video-archive": "</path/to/video-archive>",
+    "image-archive": "</path/to/image-archive>"
+  },
+  "tools": {
+    "everything": {
+      "es": "<tools-everything-es 的绝对路径>"
+    },
+    "comfyui": {
+      "root": "<tools-comfyui-root 的绝对路径>",
+      "python": "<tools-comfyui-python 的绝对路径>",
+      "port": 8188,
+      "launcher": "<tools-comfyui-launcher 的绝对路径>",
+      "models-root": "<tools-comfyui-models-root 的绝对路径>"
+    },
+    "blender": {
+      "home": "<tools-blender-home 的绝对路径>",
+      "mcp-addons-dir": "<tools-blender-mcp-addons-dir 的绝对路径>"
+    },
+    "topaz": {
+      "home": "<tools-topaz-home 的绝对路径>",
+      "model-dir": "<tools-topaz-model-dir 的绝对路径>"
+    },
+    "idm": {
+      "exe": "<tools-idm-exe 的绝对路径>"
+    },
+    "pv-post-toolkit": "<tools-pv-post-toolkit 的绝对路径>",
+    "python": "<tools-python 的绝对路径>",
+    "pwsh": "<tools-pwsh 的绝对路径>",
+    "node": "<tools-node 的绝对路径>",
+    "tts-server": "<tools-tts-server 的绝对路径>",
+    "python-bin": "<tools-python-bin 的绝对路径>",
+    "qq-voice-sdk": "<tools-qq-voice-sdk 的绝对路径>",
+    "ffmpeg": {
+      "bin": "<tools-ffmpeg-bin 的绝对路径>"
+    }
+  },
+  "models": {
+    "sensevoice-small": "<models-sensevoice-small 的绝对路径>",
+    "birefnet-matting": "<models-birefnet-matting 的绝对路径>",
+    "indextts2": {
+      "latest": "<models-indextts2-latest 的绝对路径>",
+      "v250911": "<models-indextts2-v250911 的绝对路径>",
+      "home": "<models-indextts2-home 的绝对路径>",
+      "python": "<models-indextts2-python 的绝对路径>"
+    },
+    "rvc-uvr5": {
+      "home": "<models-rvc-uvr5-home 的绝对路径>",
+      "python": "<models-rvc-uvr5-python 的绝对路径>"
+    },
+    "seed-vc": {
+      "home": "<models-seed-vc-home 的绝对路径>",
+      "python": "<models-seed-vc-python 的绝对路径>"
+    }
+  },
+  "outputs": {
+    "video": "<outputs-video 的绝对路径>",
+    "video-ai12": "<outputs-video-ai12 的绝对路径>",
+    "image": "<outputs-image 的绝对路径>",
+    "tts": "<outputs-tts 的绝对路径>",
+    "image-max-download-mb": 50,
+    "video-max-download-mb": 800
+  },
+  "endpoints": {
+    "compute": {
+      "url": "https://<endpoints-compute-url>"
+    },
+    "compute2": {
+      "url": "https://<endpoints-compute2-url>"
+    },
+    "grs": {
+      "base-url": "https://grsai.dakka.com.cn",
+      "alt-base-url": "https://grsaiapi.com",
+      "timeout-sec": 600,
+      "video-timeout-sec": 1800
+    },
+    "ai12": {
+      "base-url": "https://cdn.12ai.org",
+      "direct-base-url": "https://api.12ai.org",
+      "timeout-sec": 900,
+      "video-timeout-sec": 3600
+    }
+  },
+  "deploys": {
+    "ai-audio-video": "<deploys-ai-audio-video 的绝对路径>"
+  },
+  "peers": {
+    "compute": {
+      "host": "<peers-compute-host>"
+    },
+    "compute2": {
+      "host": "<peers-compute2-host>"
+    },
+    "mailbox": {
+      "share": "<peers-mailbox-share 的绝对路径>"
+    }
+  },
+  "runtime": {
+    "env-file": "<项目 runtime 配置文件路径>",
+    "codex-home": "<runtime-codex-home 的绝对路径>",
+    "model-cache": "<runtime-model-cache 的绝对路径>",
+    "model-ttl-hours": 168,
+    "model-unavailable-ttl-hours": 24,
+    "model-timeout-ms": 15000,
+    "config-quiet": false,
+    "checks-json": false,
+    "network-retry": 2,
+    "ai12-image-model": "gemini-3-pro-image",
+    "bootstrap-repo-root": "<runtime-bootstrap-repo-root 的绝对路径>",
+    "tts-backend": "auto",
+    "tts-loading-file": "<runtime-tts-loading-file 的绝对路径>",
+    "tts-min-start-free-mb": 6500,
+    "tts-remote-enabled": false,
+    "tts-singleton-port": 8731,
+    "tts-worker-script": "<runtime-tts-worker-script 的绝对路径>",
+    "video-prompt-max-chars": 5000,
+    "tts-idle-exit-sec": 600,
+    "tts-warn-free-mb": 4000,
+    "tts-fail-free-mb": 1500,
+    "tts-mid-warn-free-mb": 2000,
+    "tts-leak-delta-mb": 400,
+    "tts-hard-reserved-mb": 9500,
+    "tts-leak-restart-after": 3,
+    "asr-device": "<runtime-asr-device>",
+    "tts-clear-ref-cache": true
+  },
+  "privacy": {
+    "project-names": [],
+    "project-domains": [],
+    "project-paths": [],
+    "projects": {},
+    "project-roots": [],
+    "private-skills": [],
+    "online-hosts": [],
+    "deploy-roots": []
+  },
+  "work": {
+    "project-names": []
+  }
+}

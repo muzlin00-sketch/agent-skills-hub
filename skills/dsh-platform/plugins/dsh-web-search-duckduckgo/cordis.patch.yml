@@ -1,0 +1,14 @@
+# 注册 DuckDuckGo Lite 免密钥联网搜索后端并设为默认搜索源
+- insert:
+    - id: web-search-duckduckgo
+      name: dsh-web-search-duckduckgo
+
+- id: web
+  name: '@deepseek-ai/dsh-web'
+  config:
+    searchProvider: duckduckgo
+    fetchProvider: http
+
+- id: web-search-deepseek
+  name: '@deepseek-ai/dsh-web-search-deepseek'
+  disabled: true

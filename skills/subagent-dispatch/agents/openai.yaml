@@ -1,0 +1,4 @@
+interface:
+  display_name: "子代理派发与观测"
+  short_description: "主子身份分流、L0/L1/L2 按契约分流、模块四步流水线（侦察→实现→独立盲审热续修→终验）与观测排障"
+  default_prompt: "使用 $subagent-dispatch 核对主/子身份并按 L0/L1/L2 分流，模块改动走只读侦察、具名实现、独立审查热续修与主代理四步终验闭环。"

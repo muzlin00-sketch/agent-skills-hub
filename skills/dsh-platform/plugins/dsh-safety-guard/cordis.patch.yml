@@ -1,0 +1,4 @@
+# 宿主层安全禁区护栏：通过公开 ctx.tools.guard() 对所有 agent preset 统一生效，不覆写任何内置预设
+- insert:
+    - id: safety-guard
+      name: dsh-safety-guard

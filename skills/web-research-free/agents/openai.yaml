@@ -1,0 +1,4 @@
+interface:
+  display_name: "公开搜索备用通道"
+  short_description: "原生搜索不可用时低频检索公开网页与 GitHub 资料"
+  default_prompt: "使用 $web-research-free 低频查找公开资料，打开来源核实并注明检索缺口。"

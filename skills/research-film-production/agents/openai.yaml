@@ -1,0 +1,4 @@
+interface:
+  display_name: "科研宣传片分段制作"
+  short_description: "口播稿转分段视频描述与关键画面配图，含字数核算、切点策略与交付结构"
+  default_prompt: "使用 $research-film-production 按当前口播稿与目标时长产出分段描述与配图，按项目情况选择配图路径与模型。"

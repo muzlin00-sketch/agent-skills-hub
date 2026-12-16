@@ -1,0 +1,4 @@
+interface:
+  display_name: "小说全流程制作"
+  short_description: "从零散点子到设定台账、分章大纲、子代理执笔、审稿与封面制作"
+  default_prompt: "使用 $novel-production 照录我的点子并区分推断项，按设定集、分章大纲、执笔与审稿流程推进小说制作。"

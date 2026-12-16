@@ -1,0 +1,4 @@
+interface:
+  display_name: "交付与经验沉淀"
+  short_description: "清收改动同步面；按失守环与项目内外分权边界完成同类清扫与防复发沉淀"
+  default_prompt: "使用 $continuous-production 清点七类同步面，定位方法或机制失守环横向清扫，并按项目内外边界完成防复发沉淀。"

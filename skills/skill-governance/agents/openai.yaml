@@ -1,0 +1,4 @@
+interface:
+  display_name: "技能分类与治理"
+  short_description: "判定技能是通用、本机适配还是项目专属，按归属决定存放与装机范围"
+  default_prompt: "使用 $skill-governance 判定这个技能该归哪一档，并按归属完成标记与迁移。"

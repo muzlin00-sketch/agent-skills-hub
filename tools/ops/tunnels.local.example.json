@@ -1,0 +1,14 @@
+{
+  "_comment": "变量映射模板：复制到 ~/.agents/local/ops/tunnels.local.json 后把 <> 里的内容换成真实值。本文件只含变量名与占位说明，不含任何真实地址，可以入库。",
+  "_updated": "2026-11-29",
+  "vars": {
+    "SSH_USER": "<该服务器的 SSH 用户名>",
+    "SSH_KEY_DEFAULT": "<私钥文件名，相对 ~/.ssh/，例如 id_ed25519>",
+    "REMOTE_PROD": "<远程生产节点的 SSH 地址>",
+    "TTS_HOST": "<TTS 服务主机地址>",
+    "DEV_MAC_HOST": "<开发 Mac 的地址，dev-mac 已退役，仅在重新启用时需要>",
+    "DEV_MAC_USER": "<开发 Mac 的登录用户>",
+    "DEV_WIN_HOST": "<开发 Win 的地址，dev-win 已退役，仅在重新启用时需要>",
+    "DEV_WIN_USER": "<开发 Win 的登录用户>"
+  }
+}

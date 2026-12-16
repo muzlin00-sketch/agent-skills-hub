@@ -1,0 +1,21 @@
+{
+  "_note": "示例模板：复制为同目录 refs.json 后填本机真实值（角色名、参考音目录、情绪映射与文件名）。refs.json 属本机私有数据，不进共享仓库；本文件只保留占位值，任何角色名与路径都不是真实数据。缺失 refs.json 时 loadRefs() 会回退到本文件并提示，显式 --ref 的用法不受影响。",
+  "refs_dir": "<参考音目录，填本机参考音所在目录>",
+  "emo_alias": {
+    "mel": "<情绪别名，如 低落>",
+    "cold": "<情绪别名，如 冷>",
+    "daily": "<情绪别名，如 日常>",
+    "default": "<情绪别名，如 默认>"
+  },
+  "chars": {
+    "some-voice": {
+      "aliases": ["some-alias"],
+      "voice": "<音色名，仅登记说明用>",
+      "dir": "<该角色的参考音目录；可省略以沿用 refs_dir>",
+      "refs": {
+        "默认": "some-default.wav",
+        "冷": "some-cold.wav"
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "改动前置工序"
+  short_description: "动手前核查触碰面与文档、单推最优方案并锁定原话取舍与验收底线"
+  default_prompt: "使用 $change-preflight 核清触碰面、既有契约与守卫基线，给出推荐方案并锁定关键取舍与验收底线后再实施。"

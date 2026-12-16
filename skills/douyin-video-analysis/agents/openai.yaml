@@ -1,0 +1,4 @@
+interface:
+  display_name: "抖音视频转写与对话分析"
+  short_description: "抖音链接一键下载视频、分离音轨、语音转文字并分析对话内容"
+  default_prompt: "使用 $douyin-video-analysis 把这条抖音视频下载下来，转成文字并分析里面的对话"

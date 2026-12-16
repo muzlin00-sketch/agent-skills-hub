@@ -1,0 +1,4 @@
+interface:
+  display_name: "GitHub 凭据访问"
+  short_description: "按已授权仓库操作引用凭据，避免回显或持久保存密钥"
+  default_prompt: "使用 $github-auth 核对目标仓库与身份需求，按当前授权引用凭据完成操作。"

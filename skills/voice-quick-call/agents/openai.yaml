@@ -1,0 +1,4 @@
+interface:
+  display_name: "语音 API 与本机调用"
+  short_description: "远程推理节点优先配音，明确本机回退并保留转写和分析"
+  default_prompt: "使用 $voice-quick-call 优先调用已配置的远程推理节点 TTS API，核对参考音和结果；提交后失败不重复生成。"
