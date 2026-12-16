@@ -56,3 +56,7 @@
 ## 本机入口自检
 
 `node scripts/check-links.mjs [--home-root <dir>] [--json]` 对比仓库 `skills/` 与本机 `~/.codex/skills`：未建链、实体目录副本、指向别处、悬空链接、退役入口、技能 scope 裁剪与「平台不适用」，以及 `.agents/.zcode/.claude` 整目录入口是否指向 `~/.codex/skills`；有问题退出 1。它只读文件系统，不建链、不删链，修复仍交给 `node scripts/link-agents.mjs apply` 重建入口、`node scripts/bootstrap-skills.mjs apply` 重建技能链接。因为判断依据全在本机，任何一台开发机都能自己确认同步是否到位，不需要远程登录去看。已用隔离 home 反向验证上述问题均能报出（含 Windows 8.3 短路径与长路径混用时仍能识别悬空链接）。
+
+## 体系维护入口
+
+`node scripts/hub-maintenance.mjs mount` 供新机器/新克隆接入：把 `core.hooksPath` 接到 `.githooks`（不覆盖已指向别处的自定义设置）并执行对账。`reconcile` 顺序调用 `scripts/link-agents.mjs apply`、`scripts/bootstrap-skills.mjs apply`、`knowledge/tools/gen-readme.mjs`、`tools/gen-config-templates.mjs`，校验 `paths.container-external` 后默认运行 `tools/skill-governance.mjs verify`。`register-external <name> --path <dir>` 把本机外置第三方技能登记到 `paths.container-external` 并在技能总库与 Codex 视图建链（不复制内容、不覆盖同名实体或冲突链接），随后对账。`.githooks/post-merge`、`post-checkout`、`post-rewrite` 在拉取/切换/变基后自动调用 `reconcile --quiet --no-verify`；`pre-push` 继续强制 `verify`。维护流程见 `skills/hub-maintenance/SKILL.md`，隔离回归见 `scripts/test-hub-maintenance.mjs`。

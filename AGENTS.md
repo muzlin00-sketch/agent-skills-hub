@@ -17,3 +17,4 @@
 - **Git 与生产**：提交限于明确路径，禁止 `git add -A` 和 `git add .`。同一文件同一时段只允许一个写者；失败通知不代表写者已停止，重派前先确认。`user.name` 固定为 `Mooz`；历史排查可查看全部提交，但修改、重写或 revert 仅限 `Mooz` 的提交。未经用户当次明确指令，严禁触碰远端生产环境。
 - **执笔边界**：用户指定由某个人或模型执笔时，不得代笔。
 - **共享库与记忆**：陌生任务按需加载 `skills/` 与 `knowledge/`，入口分别见 [`skills/README.md`](skills/README.md) 与 [`knowledge/知识库/README.md`](knowledge/知识库/README.md)。修改共享库前加载 `skill-authoring` 或 `knowledge-library`；各级 `README.md` 由生成器产出，勿手改。流程基线可凭证据演进，但不得自行放宽安全或授权边界。
+- **体系自维护**：挂载或新克隆后运行 `node scripts/hub-maintenance.mjs mount`；修改技能、知识、入口、工具或外置技能登记后运行 `node scripts/hub-maintenance.mjs reconcile`，保持 `verify` 全绿。流程入口见 [`hub-maintenance`](skills/hub-maintenance/SKILL.md)。

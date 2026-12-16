@@ -1,0 +1,41 @@
+---
+name: hub-maintenance
+description: >
+  在本机挂载、同步或修改 agent-skills-hub 自身时使用：新机器/新克隆接入、拉取或变基后自动装配技能与提示词入口、刷新生成物、登记外置第三方技能、恢复 git hooks 与全量对账；不用于具体业务任务，也不替代 skill-authoring / knowledge-library / skill-governance 的内容治理判据。
+scope: universal
+---
+
+# 体系维护
+
+## 核心思路与边界
+
+`agent-skills-hub` 的装配是声明式收敛，不是一次性手工安装：仓库是唯一真源，本机入口、生成物和外置登记都由同一个维护入口对账。任何 agent 在任何一台已挂载的机器上做维护都走同一套动作，不依赖个人记忆或本机临时状态。
+
+- 机械装配只走 [`scripts/hub-maintenance.mjs`](../../scripts/hub-maintenance.mjs) 的 `mount` / `reconcile` / `register-external`；判定规则仍归 `scripts/bootstrap-skills.mjs`、`scripts/link-agents.mjs`、`knowledge/tools/gen-readme.mjs`、`tools/gen-config-templates.mjs` 和 `tools/skill-governance.mjs`，本技能不另抄一份。
+- 内容怎么分类、怎么写、怎么归档、怎么校验，分别走 [skill-governance](../skill-governance/SKILL.md)、[skill-authoring](../skill-authoring/SKILL.md)、[knowledge-library](../knowledge-library/SKILL.md)；本技能只负责把它们的结果挂进体系并保持一致。
+- 不自动 `git add/commit/push`，不自动改写用户技能或知识正文；不创建仓库内日志、缓存或第二份清单，不引入需要常驻的进程。冲突（自定义 `core.hooksPath`、同名实体、链接指向别处）必须停下报告，不覆盖、不删除。
+
+## 推荐流程
+
+1. **新机器/新克隆/新工作树**：在仓库根运行 `node scripts/hub-maintenance.mjs mount`。它把本机 `core.hooksPath` 接到 `.githooks`（已有不同设置会拒绝覆盖），再执行完整对账与 `verify`。挂载后 `.githooks` 里的 `post-merge` / `post-checkout` / `post-rewrite` 会在拉取、切分支、变基后自动跑 `reconcile --quiet --no-verify`。
+2. **日常修改技能、知识、tools、AGENTS.md 或配置注册表后**：内容编辑按对应技能完成后，运行 `node scripts/hub-maintenance.mjs reconcile`。它顺序执行：
+   - `scripts/link-agents.mjs apply`：全局提示词入口与工具技能视图；
+   - `scripts/bootstrap-skills.mjs apply`：仓库技能按 `scope`/`requires` 建链、清悬空链、同步 Codex 视图；
+   - `knowledge/tools/gen-readme.mjs`：刷新 `skills/README.md` 与知识库各级 README；
+   - `tools/gen-config-templates.mjs`：刷新配置模板；
+   - 校验 `paths.container-external` 是否与仓库技能同名（同名为错误；缺装只是本机未安装，不报错）；
+   - `tools/skill-governance.mjs verify`。
+   生成物只改源、勿手改；`git diff` 里应同时看到源文件与生成物的对应变化。
+3. **新增外置第三方技能**（不随公开仓分发，如飞书 `lark-*`、即梦）：先通过官方 CLI/官方渠道安装，使其本机目录就绪，再运行 `node scripts/hub-maintenance.mjs register-external <name> --path <dir>`。它要求 `<dir>/SKILL.md` 存在，把 `<name>` 去重写入本机 `paths.container-external`，在技能总库和 Codex 视图建 Junction/符号链接，然后自动对账。它不复制技能内容、不把外置技能带进 Git、不覆盖同名实体或指向别处的链接；已登记但本机未安装的条目允许存在。
+4. **只改技能正文或知识文档**：若技能名、frontmatter 描述、目录结构或索引都没变，链接无需重建，但仍运行 `reconcile` 收敛生成物并做 `verify`。新建技能优先用 `node tools/skill-governance.mjs new <name> --category <档位>`，它已自动完成首次建链和生成物；不要手工复制已有技能制造平行维护。
+5. **优化体系而不是堆文件**：先查已有技能、知识条目与工具，优先原位更新并补齐引用；只有新职责独立、边界清楚时才新增。新增工具入口登记 `tools/registry.json` 或纳入既有维护脚本；测试纳入 `tools/run-checks.mjs`（或按注册表标记离线豁免并写明原因）；知识条目更新 `knowledge/index.json`。没有落入注册表/索引/入口的“孤儿”内容视为未完成。
+
+## 验证与故障处理
+
+- 完成判据：`node scripts/hub-maintenance.mjs reconcile` 退出码 0，且输出 `终验通过：6 项全部为绿`；工作区只包含本次预期的源与生成物差异；`git status --short` 无本次产生的未跟踪临时文件或日志。
+- 提交到公开仓前仍按 [skill-sync](../skill-sync/SKILL.md) 做隐私复核与敏感词检查，不把本机配置或 `local.json` 带入仓库；本命令不会代替这一步。
+- 常见故障：
+  - `core.hooksPath 已设置...`：本机有自定义钩子，先合并再手动设为 `.githooks`，不要直接覆盖。
+  - `同名条目已存在且不是链接` / `链接目标冲突`：外置技能目录被实体占用或链接指向别处，先人工确认归属并备份后再处理；不要用删除容器的方式“修复”。
+  - `verify` 失败：按输出的具体检查项修源文件或本机配置；若是未跟踪的实体副本、旧链接或 README 漂移，重跑 `reconcile` 后仍失败再按脚本提示处理。
+  - 钩子未生效：在仓库根运行 `node scripts/hub-maintenance.mjs mount`，并确认 `git config --get core.hooksPath` 返回 `.githooks`；本命令不联网、不自动 `git pull`。

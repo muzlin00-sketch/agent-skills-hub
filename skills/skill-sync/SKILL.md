@@ -11,10 +11,10 @@ scope: universal
 ## 新设备接入
 
 1. 将公开 GitHub 经验仓克隆到该设备计划使用的资产目录。
-2. 在仓库根执行 `node scripts/bootstrap-skills.mjs apply` 与 `node scripts/link-agents.mjs apply`，按输出建立技能及全局提示词入口；入口统一指向仓库真源。
+2. 在仓库根执行 `node scripts/hub-maintenance.mjs mount`：装配技能与全局提示词入口、把本机 `core.hooksPath` 接到 `.githooks`，并跑一次完整对账与验证。入口统一指向仓库真源。
 3. 在 git 外创建 `~/.agents/config/local.json`，填写此设备所需的本机路径、环境与身份配置。凭据只放 `~/.agents/config/` 或 `~/.agents/local/`，不得复制进仓库。
 4. 本地私有项目技能物理存放在 `~/.agents/local/skills-private/`，并通过 `paths.container-external` 登记；公司内网及具体项目运维技能保留在公司内网或本地外置目录，同样登记到 `paths.container-external`。这类目录本机可用，但不纳入仓库同步。
-5. 运行 `node tools/skill-governance.mjs verify`，确认入口、内容与本机配置符合治理边界。
+5. 如需单独复核，运行 `node tools/skill-governance.mjs verify`，确认入口、内容与本机配置符合治理边界（`mount` 与 `pre-push` 也会执行）。
 
 ## 日常推拉闭环
 
@@ -28,6 +28,8 @@ git add <明确的共享文件路径>
 git commit -m "更新共享经验"
 git push
 ```
+
+接入 `mount` 后，`git pull --rebase` 结束会由 `.githooks` 的 `post-merge` / `post-rewrite` 自动对账并把新技能挂到本机；若钩子未生效，在仓库根重新运行 `node scripts/hub-maintenance.mjs mount`。
 
 推送前必须通过 `node tools/skill-governance.mjs verify`；该验证包含 `--private-guard` 隐私守卫。并复核敏感词、凭据、私人域名和内网地址，确认没有将本机或公司隔离信息纳入待提交差异。提交身份使用 GitHub noreply 邮箱。拉取先用 `git pull --rebase` 整合远端提交，检查冲突和最终差异，再按同一验证要求推送。
 

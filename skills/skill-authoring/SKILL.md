@@ -40,7 +40,7 @@ node ~/.agents/tools/skill-governance.mjs new <技能名> --category <通用|本
 2. **定归属**：分类判据与标记对照**只在**[技能分类与治理](../skill-governance/SKILL.md)里维护（通用 / 本机适配 / 工作项目 / 私人项目四档），本技能不复述，避免两处口径漂移。判定跑 `node ~/.agents/tools/skill-governance.mjs classify <技能名>`，拿不准时以项目文档的「环境归属」为准，不按技能名猜。
 3. **对接引用**：改名、合并或恢复旧技能时，把正文与知识库里的旧名换成现行名，每个反引号技能名都要能解析到 `skills/<name>/SKILL.md`；合并与退役时同步更新相关引用映射。改归属后同步检查 `tools/registry.json` 里指向该技能文件的 `path` 是否还成立。
 4. **补齐元数据**：`agents/openai.yaml` 三字段中文齐备（漏 `default_prompt` 会被 `check-system` 拦），frontmatter 的 `scope` 与归属一致。
-5. **生成与全量校验**：一条命令跑完全部检查——`node ~/.agents/tools/skill-governance.mjs verify`（内部串起 gen-readme、check、`--private-guard`、check-system、check-links、配置校验与离线回归）。全绿才算改完；新增或迁出的技能还要 `bootstrap-skills.mjs apply` 建链或摘链，这一步 `skill-governance new` 已自动做。
+5. **生成与全量校验**：运行 `node scripts/hub-maintenance.mjs reconcile`：刷新 README/配置模板、装配新增或迁出的技能链接，并默认运行 `tools/skill-governance.mjs verify`（内部串起 check、`--private-guard`、check-system、check-links、配置校验与离线回归）。全绿才算改完；`skill-governance new` 已自动完成首次建链与生成，新机器先用 `node scripts/hub-maintenance.mjs mount` 接入自动钩子。
 6. **落机与跨设备**：本机改完按[GitHub 经验仓多设备同步](../skill-sync/SKILL.md)推拉；每台设备的本机配置独立维护，外置私人/公司技能由 `paths.container-external` 挂载。
 
 ## 沉淀分层（写之前先判层）

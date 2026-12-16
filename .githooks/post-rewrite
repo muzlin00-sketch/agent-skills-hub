@@ -1,0 +1,13 @@
+#!/bin/sh
+# `git commit --amend` 与 `git rebase`（含 pull --rebase）结束后自动对账。
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$REPO_ROOT" || exit 0
+[ -f scripts/hub-maintenance.mjs ] || exit 0
+if ! command -v node >/dev/null 2>&1; then
+  printf '[hub-maintenance] 未找到 node，跳过自动对账\n' >&2
+  exit 0
+fi
+if ! node scripts/hub-maintenance.mjs reconcile --quiet --no-verify; then
+  printf '[hub-maintenance] 自动对账未完成；请手动运行 node scripts/hub-maintenance.mjs reconcile 查看原因\n' >&2
+fi
+exit 0

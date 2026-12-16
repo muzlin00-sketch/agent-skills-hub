@@ -238,11 +238,21 @@ for(const priv of privateNames){
 // 入口维护脚本：2026-11-24 起由 scripts/link-agents.mjs（提示词入口）
 // 与 scripts/bootstrap-skills.mjs（技能链接）承担，refresh-agent-links.* 已退役。
 // 这里只查「入口脚本存在且是跨平台的 Node 实现」——它是唯一的，不再有 ps1/sh 两份。
-for(const file of ['scripts/link-agents.mjs','scripts/bootstrap-skills.mjs']){
+for(const file of ['scripts/link-agents.mjs','scripts/bootstrap-skills.mjs','scripts/hub-maintenance.mjs']){
  const p=path.join(root,file);
  if(!fs.existsSync(p)){errors.push(`缺少入口维护脚本 ${file}`);continue;}
  const t=fs.readFileSync(p,'utf8');
  if(!t.includes('node:'))errors.push(`${file}看起来不是 Node 脚本（入口维护脚本应跨平台一份）`);
+}
+// 自动挂载依赖版本库内的钩子；缺文件或没接维护入口都应报错，不能静默失效。
+const autoHooks=['post-merge','post-checkout','post-rewrite'];
+for(const hook of ['pre-push',...autoHooks]){
+ const hp=path.join(root,'.githooks',hook);
+ if(!fs.existsSync(hp)){errors.push(`缺少 git 钩子 .githooks/${hook}`);continue;}
+ if(autoHooks.includes(hook)){
+  const t=fs.readFileSync(hp,'utf8');
+  if(!t.includes('hub-maintenance.mjs reconcile'))errors.push(`自动钩子 .githooks/${hook} 未调用 hub-maintenance reconcile`);
+ }
 }
 // PowerShell 脚本的三条硬约束。
 //

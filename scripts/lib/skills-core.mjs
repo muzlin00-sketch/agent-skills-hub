@@ -1301,9 +1301,10 @@ export function syncToolView({ container, viewDir, repoSkills, externalSet, dryR
     if (external.has(name)) continue;
     const at = path.join(viewDir, name);
     const li = linkInfo(at);
-    // 三重同时成立才摘：是链接、不悬空、且目标在本仓库里。
-    // 缺最后一条就会把「手工装到视图里的第三方技能链接」当多余删掉。
-    if (li && !li.dangling && isUnder(pathKey(li.target), repoSkillsKey)) {
+    // 是链接、且链接目标在本仓库里才摘（无论当前是否悬空）。
+    // 缺最后一条就会把「手工装到视图里的第三方技能链接」当多余删掉；
+    // 把悬空排除在外则会留下仓库已删技能的旧链接，让它继续出现在工具视图里。
+    if (li && isUnder(pathKey(li.target), repoSkillsKey)) {
       if (!dryRun) {
         try { fs.unlinkSync(at); } catch (e) { if (e.code !== 'ENOENT') { out.errors.push(`${at}: ${e.message}`); continue; } }
       }

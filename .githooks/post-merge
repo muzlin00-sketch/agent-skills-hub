@@ -1,0 +1,14 @@
+#!/bin/sh
+# 合并/拉取后自动对账：让新进入仓库的技能、入口与生成物自动挂到本机。
+# 失败不阻塞 git 操作，但把原因留给用户；完整门禁仍由 pre-push 的 verify 兜底。
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$REPO_ROOT" || exit 0
+[ -f scripts/hub-maintenance.mjs ] || exit 0
+if ! command -v node >/dev/null 2>&1; then
+  printf '[hub-maintenance] 未找到 node，跳过自动对账\n' >&2
+  exit 0
+fi
+if ! node scripts/hub-maintenance.mjs reconcile --quiet --no-verify; then
+  printf '[hub-maintenance] 自动对账未完成；请手动运行 node scripts/hub-maintenance.mjs reconcile 查看原因\n' >&2
+fi
+exit 0

@@ -5,7 +5,7 @@
 ## 快速导航
 
 - [全局共享准则](AGENTS.md)
-- [技能总目录](skills/README.md)（45 个技能）
+- [技能总目录](skills/README.md)（46 个技能）
 - [知识库总目录](knowledge/知识库/README.md)（64 条资料，机器索引见 [knowledge/index.json](knowledge/index.json)）
 - [工具说明](tools/README.md)
 
@@ -28,10 +28,11 @@
 2. 本机路径、模型端点等差异写入 `~/.agents/config/local.json`（或对应环境变量）；密钥、cookie 等只放 `~/.agents/local/` 或环境变量，不写进仓库。
 3. 真实设备名册、项目根目录等属于本机私有数据，放 `~/.agents/config/`；仓库不包含公司内网地址或设备指纹。
 4. 目录页 `README.md` 均由生成器产出，不要手改；修改 `skills/` 元数据或 `knowledge/index.json` 后重新生成。
+5. 新机器或新克隆先运行 `node scripts/hub-maintenance.mjs mount`，之后修改技能、知识、入口、工具或外置登记后运行 `node scripts/hub-maintenance.mjs reconcile`；`.githooks` 会在拉取、切分支和变基后自动对账，流程见 [hub-maintenance](skills/hub-maintenance/SKILL.md)。
 
 ## 可选第三方官方技能
 
-飞书 `lark-*` 与即梦 `dreamina-canvas-cli` 请通过各自官方 CLI 安装，并将技能登记到本机 `~/.agents/config/local.json` 的 `paths.container-external`；它们不随本仓二次分发，内容与使用条款以官方渠道为准。
+飞书 `lark-*` 与即梦 `dreamina-canvas-cli` 请通过各自官方 CLI 安装，不随本仓二次分发（内容与使用条款以官方渠道为准）。安装后用 `node scripts/hub-maintenance.mjs register-external <name> --path <dir>` 登记到本机 `paths.container-external` 并建链，也可手工维护 `~/.agents/config/local.json` 中的登记。
 
 ## 本地校验
 

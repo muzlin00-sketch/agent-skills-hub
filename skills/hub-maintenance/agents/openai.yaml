@@ -1,0 +1,4 @@
+interface:
+  display_name: "体系维护"
+  short_description: "挂载、自动对账与外置技能登记，保持入口、钩子与生成物一致"
+  default_prompt: "使用 $hub-maintenance 挂载或对账 agent-skills-hub，并按维护流程处理入口、生成物与外置技能登记。"
