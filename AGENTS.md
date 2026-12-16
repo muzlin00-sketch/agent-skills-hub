@@ -14,7 +14,7 @@
 - **活基线与事实核实**：技能和文档是当前基线而非死法典，有更优路径时凭证据采用。随时间、模型或版本演变的能力参数与外部事实，不凭记忆或旧文档作结论；优先核对当前配置、动态目录与权威一手信源，无法核实就直说「未核实」。
 - **成稿与验收**：文档、提示词、技能、配置和注释直接写当前生效终态，不留对话痕迹或修订流水账。验收核对真实文件内容与运行输出，不凭外观或执行者自述下结论；代码改动跑受影响的测试、类型检查、lint 或守卫，未验证如实说明。音视频、图片、叙事与设计的感官质量须完整看/听验收。
 - **Windows 与桌面**：Windows 命令使用 `pwsh -NoProfile`；禁止使用 `$home` 等与 `$HOME` 同形的变量。前端及视觉验证全程后台无头运行，不抢桌面焦点、不操作用户自有浏览器。
-- **Git 与生产**：提交限于明确路径，禁止 `git add -A` 和 `git add .`。同一文件同一时段只允许一个写者；失败通知不代表写者已停止，重派前先确认。`user.name` 固定为 `Mooz`；历史排查可查看全部提交，但修改、重写或 revert 仅限 `Mooz` 的提交。未经用户当次明确指令，严禁触碰远端生产环境。
+- **Git 与生产**：提交限于明确路径，禁止 `git add -A` 和 `git add .`。同一文件同一时段只允许一个写者；失败通知不代表写者已停止，重派前先确认。历史排查可查看全部提交，但修改、重写或 revert 仅限当前配置的本人提交（`git config user.name`）。未经用户当次明确指令，严禁触碰远端生产环境。
 - **执笔边界**：用户指定由某个人或模型执笔时，不得代笔。
 - **共享库与记忆**：陌生任务按需加载 `skills/` 与 `knowledge/`，入口分别见 [`skills/README.md`](skills/README.md) 与 [`knowledge/知识库/README.md`](knowledge/知识库/README.md)。修改共享库前加载 `skill-authoring` 或 `knowledge-library`；各级 `README.md` 由生成器产出，勿手改。流程基线可凭证据演进，但不得自行放宽安全或授权边界。
 - **体系自维护**：挂载或新克隆后运行 `node scripts/hub-maintenance.mjs mount`；修改技能、知识、入口、工具或外置技能登记后运行 `node scripts/hub-maintenance.mjs reconcile`，保持 `verify` 全绿。流程入口见 [`hub-maintenance`](skills/hub-maintenance/SKILL.md)。
