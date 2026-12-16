@@ -168,6 +168,8 @@ dump 里该条目上方注释变成
 
 只同步用户额外安装或自定义的插件。官方内置插件和 bundle 随 DSH 更新，不纳入同步清单。新设备按 [dsh/README.md](../../dsh/README.md) 接入：
 
+首次挂载经验仓的设备，工作前先用 `list_subagent_models` 核对官方「子智能体」插件的模型选择授权池，并确认本机所需第三方/自定义插件已就绪，确保多模型子代理派发、搜索等核心链路正常工作。
+
 - [dsh/plugins.manifest.json](../../dsh/plugins.manifest.json) 只登记用户额外安装的第三方或社区插件的包名、参考版本或 Git 仓库地址，不复制 `node_modules` 或独立仓库。
 - `dsh/plugins/` 只收录无独立上游托管的用户自研或自定义改动插件的干净源码，如 `subagent-model-gate`（默认 `disabled: true`）。
 - 对照 [dsh/cordis.patch.template.yml](../../dsh/cordis.patch.template.yml) 脱敏模板，按需合并到已备份的本机补丁。凭据、本机路径、内外网域名、权限策略和个人模型白名单只在本地配置，不入库。

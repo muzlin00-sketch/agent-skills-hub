@@ -12,6 +12,7 @@ scope: universal
 
 1. 将公开 GitHub 经验仓克隆到该设备计划使用的资产目录。
 2. 在仓库根执行 `node scripts/hub-maintenance.mjs mount`：装配技能与全局提示词入口、把本机 `core.hooksPath` 接到 `.githooks`，并跑一次完整对账与验证。入口统一指向仓库真源。
+   首次在 DSH 宿主挂载完成后，主动检查插件就绪：用 `list_subagent_models` 核对原生子代理插件的模型选择授权池，并按需对照 `dsh/plugins.manifest.json` 安装自定义插件。
 3. 在 git 外创建 `~/.agents/config/local.json`，填写此设备所需的本机路径、环境与身份配置。凭据只放 `~/.agents/config/` 或 `~/.agents/local/`，不得复制进仓库。
 4. 本地私有项目技能物理存放在 `~/.agents/local/skills-private/`，并通过 `paths.container-external` 登记；公司内网及具体项目运维技能保留在公司内网或本地外置目录，同样登记到 `paths.container-external`。这类目录本机可用，但不纳入仓库同步。
 5. 如需单独复核，运行 `node tools/skill-governance.mjs verify`，确认入口、内容与本机配置符合治理边界（`mount` 与 `pre-push` 也会执行）。

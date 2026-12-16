@@ -18,6 +18,7 @@ scope: universal
 ## 推荐流程
 
 1. **新机器/新克隆/新工作树**：在仓库根运行 `node scripts/hub-maintenance.mjs mount`。它把本机 `core.hooksPath` 接到 `.githooks`（已有不同设置会拒绝覆盖），再执行完整对账与 `verify`。挂载后 `.githooks` 里的 `post-merge` / `post-checkout` / `post-rewrite` 会在拉取、切分支、变基后自动跑 `reconcile --quiet --no-verify`。
+   若当前宿主为 DSH，首次挂载后做插件就绪自查：调用 `list_subagent_models({})` 查看可用 provider，再对相关 provider 调用 `list_subagent_models({ provider })`，核对官方「子智能体」插件已开启模型选择且所需模型池齐备，能够支持 [subagent-dispatch](../subagent-dispatch/SKILL.md) 的四家族分工派发；未开启或缺模型时，提示用户到 DSH 设置页配置，Agent 不代改。另对照 `dsh/plugins.manifest.json` 核对常用自定义/第三方插件（如 `modsearch`）是否按需就绪；配置与安装见 [dsh-platform](../dsh-platform/SKILL.md) 和 [dsh/README.md](../../dsh/README.md)。
 2. **日常修改技能、知识、tools、AGENTS.md 或配置注册表后**：内容编辑按对应技能完成后，运行 `node scripts/hub-maintenance.mjs reconcile`。它顺序执行：
    - `scripts/link-agents.mjs apply`：全局提示词入口与工具技能视图；
    - `scripts/bootstrap-skills.mjs apply`：仓库技能按 `scope`/`requires` 建链、清悬空链、同步 Codex 视图；
