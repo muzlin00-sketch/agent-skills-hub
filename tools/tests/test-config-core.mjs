@@ -519,10 +519,14 @@ try {
     }
     check('X1 Node 与 Python 取值与出处一致', mismatches.length === 0, mismatches.join(' | '));
 
-    const pyDirect = spawnSync(PY, ['--help'], { cwd: REPO, encoding: 'utf8', env: cleanEnv() });
-    assert.ifError(pyDirect.error);
-    check('X1a .py 可直接执行（有 shebang 与执行位）', pyDirect.status === 0 && (pyDirect.stdout || '').includes('用法'),
-      `code=${pyDirect.status} out=${(pyDirect.stdout || '').slice(0, 120)} err=${(pyDirect.stderr || '').slice(0, 200)}`);
+    // 直接执行 .py 依赖 POSIX 的 shebang/执行位；Windows 上 CreateProcess 不按 shebang 执行 .py（EFTYPE）。
+    // Windows 走 pyRun（python3 <script>）验证 CLI，shebang 执行位只在 POSIX 上验证。
+    if (process.platform !== 'win32') {
+      const pyDirect = spawnSync(PY, ['--help'], { cwd: REPO, encoding: 'utf8', env: cleanEnv() });
+      assert.ifError(pyDirect.error);
+      check('X1a .py 可直接执行（有 shebang 与执行位）', pyDirect.status === 0 && (pyDirect.stdout || '').includes('用法'),
+        `code=${pyDirect.status} out=${(pyDirect.stdout || '').slice(0, 120)} err=${(pyDirect.stderr || '').slice(0, 200)}`);
+    }
 
     const pyHelp = pyRun(['--help']);
     check('X2 Python CLI --help exit 0 且含「用法」', pyHelp.code === 0 && pyHelp.out.includes('用法'), pyHelp.out.slice(0, 120));

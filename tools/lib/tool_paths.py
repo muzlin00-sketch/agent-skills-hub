@@ -469,6 +469,14 @@ USAGE = '\n'.join([
 
 
 def main(argv):
+    # Windows 管道默认用本地码页输出中文，调用方按 UTF-8 读取时会乱码或抛编码错误。
+    # CLI 的 stdout/stderr 统一按 UTF-8 输出；仅作用于本进程，不改变库调用方的编码设置。
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if hasattr(stream, 'reconfigure'):
+                stream.reconfigure(encoding='utf-8')
+        except (AttributeError, ValueError):
+            pass
     command = None
     positional = []
     as_json = False
