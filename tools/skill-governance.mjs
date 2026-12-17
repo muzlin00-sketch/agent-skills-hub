@@ -164,7 +164,9 @@ function main() {
       } else {
         failed.push(label);
         console.log(`✗ ${label}`);
-        const detail = ((r.stderr || '') + (r.stdout || '')).trim().split('\n').filter(Boolean).slice(-6);
+        // 失败时保留足够的尾部输出：测试套件常在末尾列出全部失败用例与断言详情，
+        // 只留 6 行会把真正的失败名/期望值截掉（CI 上尤其难排查）。
+        const detail = ((r.stderr || '') + (r.stdout || '')).trim().split('\n').filter(Boolean).slice(-40);
         for (const line of detail) console.log(`    ${line}`);
       }
     }
