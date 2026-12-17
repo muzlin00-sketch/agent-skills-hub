@@ -455,7 +455,7 @@ for (const f of fs.readdirSync(path.join(KB, '知识库'), { recursive: true }))
 // ---------- 6) 私有信息守卫（--private-guard，默认关闭；仓库镜像/同步前自检用）----------
 if (privateGuard) {
   const maskText = (s) => (s.length <= 4 ? s[0] + '***' : s.slice(0, 2) + '***' + s.slice(-2));
-  const isAllowedIp = (ip) => /^(?:172\.16\.|100\.64\.|127\.0\.0\.1$|0\.0\.0\.0$|10\.|192\.168\.)/.test(ip);
+  const isAllowedIp = (ip) => /^(?:127\.0\.0\.1$|0\.0\.0\.0$|10\.|192\.168\.)/.test(ip);
   // 规则来源分两层：
   //   1) 通用结构规则（硬编码）：与本机装了哪些项目无关，任何机器都该查
   //   2) 项目规则（从本机配置读）：项目名/域名/路径/线上主机/部署目录
@@ -482,6 +482,7 @@ if (privateGuard) {
     }
   }
   const publicIpRe = /(?<![\d.])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):\d{1,5}/g;
+  const privateIpv4Re = /(?<![\d.])172\.16\.(\d{1,3})\.(\d{1,3})(?![\d.])|(?<![\d.])100\.64\.(\d{1,3})\.(\d{1,3})(?![\d.])/g;
   const guardRoots = [
     path.join(KB, '知识库'),
     path.join(KB, 'config'),
@@ -524,6 +525,14 @@ if (privateGuard) {
           if (isAllowedIp(m[1])) continue;
           guardHits++;
           err(`私有信息守卫：${relName}:${idx + 1} [infra/public-ip] ${maskText(m[0])}`);
+        }
+        privateIpv4Re.lastIndex = 0;
+        for (const m of line.matchAll(privateIpv4Re)) {
+          const token = m[0];
+          const context = line.toLowerCase();
+          if (/(?:example|placeholder|示例|占位|rfc ?(?:1918|6598)|网段说明)/i.test(context)) continue;
+          guardHits++;
+          err(`私有信息守卫：${relName}:${idx + 1} [infra/private-ip] ${maskText(token)}`);
         }
       });
     }

@@ -1,4 +1,4 @@
-// 环境依赖：可选远程推理节点（换环境即失效；本机不依赖此项也可运行）
+// 环境依赖：company（公司内网/开发主机，离职或换环境即失效；本机不依赖此项也可运行）
 /**
  * 平台密钥解析（唯一真源）
  *
@@ -9,7 +9,7 @@ import { readFileSync } from 'fs';
 import os from 'node:os';
 import { join } from 'path';
 import { getCredential } from './credential_store.mjs';
-import {getConfig} from './config.mjs';
+import { getConfig, registryKey } from './config.mjs';
 
 let warnedNoRuntimeEnv = false;
 
@@ -131,6 +131,9 @@ export function providerHosts(name) {
   if (name === 'grs') {
     return hostsFrom(['endpoints.grs.base-url']);
   }
+  if (name === 'tokenhub') {
+    return hostsFrom(['endpoints.tokenhub.base-url']);
+  }
   return new Set();
 }
 
@@ -138,12 +141,12 @@ export function providerHosts(name) {
 export const PROVIDER_HOSTS = {
   get twelveai() { return providerHosts('twelveai'); },
   get grs() { return providerHosts('grs'); },
+  get tokenhub() { return providerHosts('tokenhub'); },
 };
 
 /**
- * 各平台的 API 端点：base_url 取注册表里的键（环境变量 > 本机配置 > 默认值），只拼路径。
- * 之前 twelveai 的地址是写死的，用户改了 AI12_BASE_URL 也不生效——同一件事两个来源，
- * 改配置却看不到效果比没有这个开关更糟。
+ * 各平台的对话 API 端点（仅用于 OpenAI chat/completions 兼容通道；异步 3D/图片/视频走各自专用端点，勿混为对话模型）。
+ * base_url 取注册表里的键（环境变量 > 本机配置 > 默认值），只拼路径。
  */
 export function providerEndpoint(provider) {
   if (provider === 'grs') {
@@ -152,38 +155,80 @@ export function providerEndpoint(provider) {
   return getConfig('endpoints.ai12.base-url', {fallback: 'https://cdn.12ai.org'}) + '/v1/chat/completions';
 }
 
-/** 解析指定平台的密钥；找不到返回 null */
-export function resolveProviderKey(provider) {
-  if (provider === 'twelveai') {
-    if (process.env.TWELVEAI_API_KEY) return process.env.TWELVEAI_API_KEY;
-    if (process.env.AI12_API_KEY) return process.env.AI12_API_KEY;
+/** 从 config/registry.json 读取 secret 键的规范环境变量与兼容别名清单（单一真源，不在脚本里重抄一遍）。 */
+function secretEnvNames(secretKey, fallbackNames = []) {
+  const def = registryKey(secretKey);
+  if (!def) return fallbackNames;
+  return [def.env, ...(def.envAliases || [])].filter(Boolean);
+}
+
+/**
+ * 解析指定平台的密钥及来源说明（找不到返回 null）。
+ * 返回 { key, source }，其中 source 仅标识来源类型，绝不包含任何密钥字符。
+ * 注意：延迟读取，仅在实际发起调用或显式查询来源时调用，--help / --list-models 等纯本地命令不提前触发。
+ */
+export function resolveProviderCredential(provider) {
+  if (provider === 'twelveai' || provider === 'ai12') {
+    for (const envName of ['TWELVEAI_API_KEY', ...secretEnvNames('secrets.ai12.api-key', ['AI12_API_KEY'])]) {
+      if (process.env[envName] && process.env[envName].trim()) {
+        return { key: process.env[envName].trim(), source: `env:${envName}` };
+      }
+    }
     const vaultKey = getCredential('ai12/api-key');
-    if (vaultKey) return vaultKey;
+    if (vaultKey && vaultKey.trim()) return { key: vaultKey.trim(), source: 'vault:ai12/api-key' };
     const localKey = readLocalKeyFile('subagent-twelveai.key');
-    if (localKey) return localKey;
-    const runtimeKey = readRuntimeEnv(['TWELVEAI_API_KEY', 'AI12_API_KEY']);
-    if (runtimeKey) return runtimeKey;
+    if (localKey) return { key: localKey, source: 'keyfile:subagent-twelveai.key' };
+    const runtimeNames = ['TWELVEAI_API_KEY', ...secretEnvNames('secrets.ai12.api-key', ['AI12_API_KEY'])];
+    const runtimeKey = readRuntimeEnv(runtimeNames);
+    if (runtimeKey) return { key: runtimeKey, source: 'runtime-env' };
     const cfg = readConfigToml();
     for (const header of ['[model_providers.twelveai]', '[model_providers.12api]']) {
       const m = configSection(cfg, header).match(/experimental_bearer_token\s*=\s*"([^"]+)"/);
-      if (m) return m[1];
+      if (m) return { key: m[1], source: `config.toml:${header}` };
     }
-    return providerTokenByHost(cfg, PROVIDER_HOSTS.twelveai);
+    const byHost = providerTokenByHost(cfg, PROVIDER_HOSTS.twelveai);
+    return byHost ? { key: byHost, source: 'config.toml:host' } : null;
   }
   if (provider === 'grs') {
-    if (process.env.GRS_API_KEY) return process.env.GRS_API_KEY;
+    for (const envName of secretEnvNames('secrets.grs.api-key', ['GRS_API_KEY'])) {
+      if (process.env[envName] && process.env[envName].trim()) {
+        return { key: process.env[envName].trim(), source: `env:${envName}` };
+      }
+    }
     const vaultKey = getCredential('grs/api-key');
-    if (vaultKey) return vaultKey;
+    if (vaultKey && vaultKey.trim()) return { key: vaultKey.trim(), source: 'vault:grs/api-key' };
     const localKey = readLocalKeyFile('subagent-grs.key');
-    if (localKey) return localKey;
-    const runtimeKey = readRuntimeEnv(['GRS_API_KEY']);
-    if (runtimeKey) return runtimeKey;
+    if (localKey) return { key: localKey, source: 'keyfile:subagent-grs.key' };
+    const runtimeKey = readRuntimeEnv(secretEnvNames('secrets.grs.api-key', ['GRS_API_KEY']));
+    if (runtimeKey) return { key: runtimeKey, source: 'runtime-env' };
     const cfg = readConfigToml();
     for (const header of ['[model_providers.grs]', '[model_providers.grsai]']) {
       const m = configSection(cfg, header).match(/experimental_bearer_token\s*=\s*"([^"]+)"/);
-      if (m) return m[1];
+      if (m) return { key: m[1], source: `config.toml:${header}` };
     }
-    return providerTokenByHost(cfg, PROVIDER_HOSTS.grs);
+    const byHost = providerTokenByHost(cfg, PROVIDER_HOSTS.grs);
+    return byHost ? { key: byHost, source: 'config.toml:host' } : null;
+  }
+  if (provider === 'tokenhub') {
+    const envNames = secretEnvNames('secrets.tokenhub.api-key', ['TOKENHUB_API_KEY', 'TENCENT_TOKENHUB_API_KEY', 'HY3D_API_KEY']);
+    for (const envName of envNames) {
+      if (process.env[envName] && process.env[envName].trim()) {
+        return { key: process.env[envName].trim(), source: `env:${envName}` };
+      }
+    }
+    const vaultKey = getCredential('tokenhub/api-key');
+    if (vaultKey && vaultKey.trim()) return { key: vaultKey.trim(), source: 'vault:tokenhub/api-key' };
+    const localKey = readLocalKeyFile('tokenhub.key');
+    if (localKey) return { key: localKey, source: 'keyfile:tokenhub.key' };
+    const runtimeKey = readRuntimeEnv(envNames);
+    if (runtimeKey) return { key: runtimeKey, source: 'runtime-env' };
+    return null;
   }
   return null;
+}
+
+/** 解析指定平台的密钥；找不到返回 null */
+export function resolveProviderKey(provider) {
+  const hit = resolveProviderCredential(provider);
+  return hit ? hit.key : null;
 }

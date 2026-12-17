@@ -211,6 +211,45 @@
       "notes": "从 config/registry.json 派生 config/local.example.json 与 config/env.example；--check 只比对不写盘，漂移时 exit 1。模板是派生文件，不手改。"
     },
     {
+      "id": "hy3d-call",
+      "title": "腾讯云 TokenHub 混元 3D 异步生成与下载",
+      "path": "skills/hunyuan-3d/scripts/hy3d_call.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "hunyuan-3d"
+      ],
+      "mode": [
+        "read-only",
+        "network",
+        "write-local"
+      ],
+      "notes": "调用腾讯云 TokenHub 混元 Hy3D 3.6 等异步 3D 任务接口（POST /v1/api/3d/submit 提交 -> POST /v1/api/3d/query 轮询 -> 下载 glb/obj.zip/fbx/stl/usdz 与预览图）；支持 --dry-run 离线脱敏预检、--query 续查、--auth-where 来源检查及 --auth-store 无回显录入。密钥按需走 secrets.tokenhub.api-key / provider_keys 解析，未配置时离线报错退出 1。"
+    },
+    {
+      "id": "fetch-upstream-pricing",
+      "title": "上游模型目录与人民币计价拉取",
+      "path": "skills/upstream-model-pricing/scripts/fetch_upstream_pricing.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "upstream-model-pricing"
+      ],
+      "mode": [
+        "network",
+        "read-only"
+      ],
+      "notes": "拉取 12AI /api/pricing + /api/status 与 GRS /v1/models + 官网公开价格页，按账号分组输出真实人民币总表（¥/百万 token、¥/次、¥/秒）与开通状态；--probe 才发最小 chat 请求，默认零推理。--fixture-dir 走离线样本，--json 输出结构化结果。只读网络，不写本地文件（缓存由 model_catalog 负责）。"
+    },
+    {
       "id": "host-detect",
       "title": "主机与运行环境探测",
       "path": "skills/host-detect/scripts/detect_host.mjs",
@@ -356,6 +395,25 @@
         "read-only"
       ],
       "notes": "密钥解析唯一真源：环境变量 > DPAPI 凭据库 > CODEX_HOME 专用 keyfile > runtime.env > config.toml（按 base_url 主机兜底）。供 model_catalog 等共用，本身不含密钥数据；读取延迟到实际调用或显式查询，--help 等路径不提前加载配置。"
+    },
+    {
+      "id": "private-bundle",
+      "title": "私有资产压缩包同步",
+      "path": "tools/private-bundle.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "skill-sync"
+      ],
+      "mode": [
+        "read-only",
+        "write-local"
+      ],
+      "notes": "status/export/import 私有技能与知识包；SHA-256 校验，覆盖前备份；凭据不导出。"
     },
     {
       "id": "qq-voice-send",
@@ -624,6 +682,40 @@
       "id": "test-session-log",
       "path": "tools/tests/test-session-log.mjs",
       "notes": "DSH 会话日志解析回归：覆盖字段与空日志边界，离线运行。"
+    },
+    {
+      "id": "device-identity-test",
+      "path": "skills/host-detect/scripts/tests/device-identity.test.mjs",
+      "notes": "主机身份隔离夹具回归：校验设备名解析与绑定，不读取或改写真实设备登记。"
+    },
+    {
+      "id": "test-private-bundle",
+      "path": "tools/tests/test-private-bundle.mjs",
+      "notes": "私有资产压缩包离线导入/导出与篡改哈希拦截回归。"
+    },
+    {
+      "id": "test-model-catalog",
+      "path": "tools/tests/test-model-catalog.mjs",
+      "notes": "模型目录内核回归：Google 图片模型按 Nano Banana 产品世代换算（NB3 > NB2.1 > gemini-3.1-flash-image）、image 画像排序与 lite 排除、对话模型世代与选型不受影响；纯函数、不联网。",
+      "offline": true
+    },
+    {
+      "id": "test-image-call",
+      "path": "tools/tests/test-image-call.mjs",
+      "notes": "image_call 参数契约回归：12AI Gemini auto 比例省略字段、GRS 原生 aspectRatio:\"auto\" 透传、-b transparent 写入 background、pro-stable 指向稳定版、非法背景值提前退出；12AI GPT 系 size 3:4/4:3 必须为 16 倍数（1152x1536 / 1536x1152）；只连本机回环 HTTP，不联网。",
+      "offline": true
+    },
+    {
+      "id": "test-hy3d-call",
+      "path": "tools/tests/test-hy3d-call.mjs",
+      "notes": "混元 3D 子代理离线契约回归：CLI 参数安全、未配置报错不联网、模拟注入四级优先级（env > alias > vault > keyfile > runtime.env）、无回显录入、全输出零密钥泄露、Hy3D 3.6 单图/多视角/文生参数互斥及本地回环 HTTP submit->query->download 完整流程。",
+      "offline": true
+    },
+    {
+      "id": "test-upstream-pricing-offline",
+      "path": "skills/upstream-model-pricing/scripts/test_offline.mjs",
+      "notes": "上游人民币计价离线回归：tiered_expr / 模型级 group_ratio / 促销不叠乘 / 普通倍率 / 按次 / 分组未开通 / GRS credits 换算与价格页缺失降级，以及 --help、未知参数、缺取值、--markup、--family、--provider 的 CLI 契约；全部走 --fixture-dir，不联网。",
+      "offline": true
     },
     {
       "id": "voice-singleton-guard",

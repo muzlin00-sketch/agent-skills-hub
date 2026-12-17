@@ -1,0 +1,4 @@
+interface:
+  display_name: "上游模型人民币计价"
+  short_description: "实时拉取 12AI 与 GRS 的在售型号、分组开通状态与真实人民币价格并做真调探活"
+  default_prompt: "使用 $upstream-model-pricing 拉取 12AI 与 GRS 的实时目录，按账号分组换算出人民币单价并核对开通状态，必要时再做最小请求真调探活。"

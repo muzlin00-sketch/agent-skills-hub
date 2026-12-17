@@ -31,7 +31,8 @@ async def main():
             tools = (await session.list_tools()).tools
             rows = []
             for t in tools:
-                schema = t.input_schema or {}
+                # mcp renamed the field from input_schema to inputSchema; support both.
+                schema = getattr(t, "input_schema", None) or getattr(t, "inputSchema", None) or {}
                 props = schema.get("properties", {}) or {}
                 req = schema.get("required", []) or []
                 rows.append({
@@ -40,9 +41,10 @@ async def main():
                     "optional": [k for k in props if k not in req],
                     "desc": " ".join((t.description or "").split())[:200],
                 })
+            server_info = getattr(init, "server_info", None) or getattr(init, "serverInfo", None)
             payload = {
-                "server": init.server_info.name,
-                "version": init.server_info.version,
+                "server": getattr(server_info, "name", None),
+                "version": getattr(server_info, "version", None),
                 "tool_count": len(rows),
                 "tools": rows,
             }

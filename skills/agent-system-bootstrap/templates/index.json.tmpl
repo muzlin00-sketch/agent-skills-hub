@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "updated": "@@DATE@@",
+  "note": "知识库唯一机器索引。README.md 由 tools/gen-readme.mjs 生成，不要手改；分类表的权威源是 config/categories.json，本文件的 categories 只在那个文件缺失时兜底。path 相对仓库根，用正斜杠。每条都要有 status / authority / updatedAt；归档条目必须写 supersededBy 指向接替它的条目。没在这里登记的文档会被 check-all.mjs 当作孤儿文档报错。",
+  "kinds": {
+    "spec": "规范与口径：必须遵守的约束",
+    "method": "方法论：为什么这样做、怎么做",
+    "reference": "参考手册：参数、清单、对照表",
+    "case": "案例与复盘：一次具体经过",
+    "log": "过程记录：不能当规范引用"
+  },
+  "authorities": {
+    "canonical": "冲突时以它为准",
+    "implementation": "跟随实现走，实现改了它就改",
+    "process": "仅用于追溯当时的过程"
+  },
+  "categories": {
+    "通用规范": "跨项目通用的写作、协作与维护规范",
+    "工程架构": "架构设计、工程实践与技术选型",
+    "运维环境": "环境搭建、部署、排障与本机工具",
+    "领域知识": "业务与行业的专门知识"
+  },
+  "items": [
+    {
+      "id": "general.spec.memory-layers",
+      "title": "记忆分层、编写取向与维护规范",
+      "path": "knowledge/@@MAIN_CATEGORY@@/记忆分层与编写取向.md",
+      "category": "@@MAIN_CATEGORY@@",
+      "kind": "spec",
+      "authority": "canonical",
+      "scope": "shared",
+      "status": "active",
+      "summary": "什么内容放全局提示词、什么写成技能、什么沉到知识库；面向 AI 写取向判据而不是死规矩；知识与技能的维护、归档与守卫闭环。",
+      "updatedAt": "@@DATE@@",
+      "tags": [
+        "记忆分层",
+        "技能编写",
+        "提示词预算"
+      ],
+      "relatedSkills": [
+        "skill-authoring"
+      ]
+    },
+    {
+      "id": "general.spec.project-doc-system",
+      "title": "项目文档体系规范",
+      "path": "knowledge/@@MAIN_CATEGORY@@/项目文档体系规范.md",
+      "category": "@@MAIN_CATEGORY@@",
+      "kind": "spec",
+      "authority": "canonical",
+      "scope": "shared",
+      "status": "active",
+      "summary": "业务仓库内文档的五层寿命结构、七段骨架与状态行、留迁生成三分法、源码索引用路径#符号、陷阱清单编号纪律与渐进落地阶梯。",
+      "updatedAt": "@@DATE@@",
+      "tags": [
+        "项目文档",
+        "七段骨架",
+        "源码索引",
+        "踩坑清单"
+      ],
+      "relatedSkills": [
+        "project-doc-system"
+      ]
+    },
+    {
+      "id": "general.method.multi-agent-review",
+      "title": "多代理委托、异源盲审与并发纪律",
+      "path": "knowledge/@@MAIN_CATEGORY@@/多代理委托、异源盲审与并发纪律.md",
+      "category": "@@MAIN_CATEGORY@@",
+      "kind": "method",
+      "authority": "canonical",
+      "scope": "shared",
+      "status": "active",
+      "summary": "同事式委托与机械模板的差别、写域与单文件单写者、异源盲审的反例法与防放水、交付只看真实落盘的验收，以及纠错与分级沉淀。",
+      "updatedAt": "@@DATE@@",
+      "tags": [
+        "多代理",
+        "委托",
+        "盲审",
+        "并发",
+        "验收"
+      ],
+      "relatedSkills": [
+        "subagent-collaboration",
+        "feature-review",
+        "continuous-evolution"
+      ]
+    },
+    {
+      "id": "engineering.method.root-cause",
+      "title": "工程设计与同类根治指南",
+      "path": "knowledge/@@ARCH_CATEGORY@@/工程设计与同类根治指南.md",
+      "category": "@@ARCH_CATEGORY@@",
+      "kind": "method",
+      "authority": "canonical",
+      "scope": "shared",
+      "status": "active",
+      "summary": "改前为何先推敲前提、注册表单一真源的原理、智能体决策边界的反公式化、同类缺陷模式表与根治五步的验证要求。",
+      "updatedAt": "@@DATE@@",
+      "tags": [
+        "架构先行",
+        "注册表",
+        "决策边界",
+        "同类根治"
+      ],
+      "relatedSkills": [
+        "architecture-first",
+        "registry-first",
+        "agent-decision-boundary"
+      ]
+    },
+    {
+      "id": "general.spec.package-distribution",
+      "title": "分发包设计与安装器规范",
+      "path": "knowledge/@@MAIN_CATEGORY@@/分发包设计与安装器规范.md",
+      "category": "@@MAIN_CATEGORY@@",
+      "kind": "spec",
+      "authority": "canonical",
+      "scope": "shared",
+      "status": "active",
+      "summary": "代码、素材与数据的物理分包，版本目录与稳定链接，官方登记、幂等回滚，临时构建、跨平台 ZIP 与双层校验。",
+      "updatedAt": "@@DATE@@",
+      "tags": ["分发包", "安装器", "校验和", "回滚"],
+      "relatedSkills": ["package-distribution", "continuous-evolution"]
+    }
+  ]
+}

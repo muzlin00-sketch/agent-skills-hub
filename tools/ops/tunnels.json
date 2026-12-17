@@ -8,55 +8,55 @@
     {
       "name": "dsh-remote",
       "owner": "dsh",
-      "enabled": true,
+      "enabled": false,
       "host": "$REMOTE_PROD",
       "user": "$SSH_USER",
       "key": "$SSH_KEY_DEFAULT",
       "forwards": [
         "127.0.0.1:18443:127.0.0.1:28459"
       ],
-      "note": "公网入口（地址由本机变量表提供） -> 远程中转 nginx 443 -> 回环 18443 -> 本机固定入口 28459 -> DSH 当前端口"
+      "note": "公网入口（地址由本机变量表提供） -> 远程中转 nginx 443 -> 回环 18443 -> 本机固定入口 28459 -> DSH 当前端口（Hub 模板默认禁用：同步到新机器前必须在本机 tunnels.local.json 填变量并显式启用）"
     },
     {
       "name": "dsh-remote-b",
       "owner": "dsh",
-      "enabled": true,
+      "enabled": false,
       "host": "$REMOTE_PROD",
       "user": "$SSH_USER",
       "key": "$SSH_KEY_DEFAULT",
       "forwards": [
         "127.0.0.1:18444:127.0.0.1:28459"
       ],
-      "note": "主通道 18443 的备份：远程中转 nginx upstream 的 backup server，只在 18443 不可用时接管；转发到同一个本机固定入口 28459"
+      "note": "主通道 18443 的备份：远程中转 nginx upstream 的 backup server，只在 18443 不可用时接管；转发到同一个本机固定入口 28459（Hub 模板默认禁用：同步到新机器前必须在本机 tunnels.local.json 填变量并显式启用）"
     },
     {
       "name": "dsh-remote-c",
       "owner": "dsh",
-      "enabled": true,
+      "enabled": false,
       "host": "$REMOTE_PROD",
       "user": "$SSH_USER",
       "key": "$SSH_KEY_DEFAULT",
       "forwards": [
         "127.0.0.1:18445:127.0.0.1:28459"
       ],
-      "note": "端口池第三条：18443/18444 都被旧会话占住时仍能绑上"
+      "note": "端口池第三条：18443/18444 都被旧会话占住时仍能绑上（Hub 模板默认禁用：同步到新机器前必须在本机 tunnels.local.json 填变量并显式启用）"
     },
     {
       "name": "img-share",
       "owner": "dsh",
-      "enabled": true,
+      "enabled": false,
       "host": "$REMOTE_PROD",
       "user": "$SSH_USER",
       "key": "$SSH_KEY_DEFAULT",
       "forwards": [
         "127.0.0.1:28500:127.0.0.1:28500"
       ],
-      "note": "公网图片直链：远程中转 nginx /img/ -> 回环 28500 -> 本机 image-share-server"
+      "note": "公网图片直链：远程中转 nginx /img/ -> 回环 28500 -> 本机 image-share-server（Hub 模板默认禁用：同步到新机器前必须在本机 tunnels.local.json 填变量并显式启用）"
     },
     {
       "name": "tts-hk",
       "owner": "project",
-      "enabled": true,
+      "enabled": false,
       "host": "$REMOTE_PROD",
       "user": "$SSH_USER",
       "key": "$SSH_KEY_DEFAULT",
@@ -65,7 +65,7 @@
         "8001:$TTS_HOST:8001",
         "7972:$TTS_HOST:7972"
       ],
-      "note": "项目侧 tunnel-daemon.ps1 + 启动文件夹快捷方式负责；本工具只观察状态，不接管"
+      "note": "项目侧 tunnel-daemon.ps1 + 启动文件夹快捷方式负责；本工具只观察状态，不接管（Hub 模板默认禁用：同步到新机器前必须在本机 tunnels.local.json 填变量并显式启用）"
     },
     {
       "name": "dev-mac",
@@ -78,7 +78,7 @@
         "127.0.0.1:18443:127.0.0.1:28459",
         "127.0.0.1:47989:127.0.0.1:47989"
       ],
-      "note": "2026-11-14 退役：公网远程入口已替代；需要时把 enabled 改回 true 即恢复"
+      "note": "2026-11-14 退役：公网远程入口已替代；需要时把 enabled 改回 true 即恢复（Hub 模板默认禁用：同步到新机器前必须在本机 tunnels.local.json 填变量并显式启用）"
     },
     {
       "name": "dev-win",
@@ -91,7 +91,7 @@
         "127.0.0.1:18443:127.0.0.1:28459",
         "127.0.0.1:47989:127.0.0.1:47989"
       ],
-      "note": "2026-11-14 退役：同上，保留声明便于随时恢复"
+      "note": "2026-11-14 退役：同上，保留声明便于随时恢复（Hub 模板默认禁用：同步到新机器前必须在本机 tunnels.local.json 填变量并显式启用）"
     }
   ]
 }

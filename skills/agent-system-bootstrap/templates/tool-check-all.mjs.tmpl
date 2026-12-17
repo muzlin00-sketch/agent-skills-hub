@@ -1,0 +1,593 @@
+#!/usr/bin/env node
+/**
+ * check-all.mjs —— 全量守卫检查器（本仓库自带，只依赖 Node.js 内置模块）。
+ *
+ * 五组硬断言，任何一项不通过退出码非 0：
+ *   1. AGENTS.md 预算与结构：总字符数、单条规则长度、无修订记录与改稿痕迹；
+ *   2. 技能规范：目录名与 name 一致、frontmatter 必填且无重复键、中文元数据三字段、
+ *      私有技能三要素（visibility: private + .gitignore 排除 + scope: personal）齐全；
+ *   3. 知识库索引闭合：必填字段合法、条目文件存在、孤儿文档报错、归档条目有换代目标；
+ *   4. Markdown 本地相对链接可达：AGENTS.md、技能正文与 references、知识库全部文档；
+ *   5. 凭据与残留物：.bak/.tmp/.orig/.DS_Store 残留、明文密钥与私钥块。
+ *
+ * 阈值只在 config/local.json 里覆盖（governance.maxAgentsChars / maxRuleChars），
+ * 脚本里保留一份默认值作为兜底，不在别处第二份。
+ *
+ * 用法: node tools/check-all.mjs [--quiet]
+ * 退出码：0 全部通过 / 1 有错误（警告不阻断）。
+ */
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const SKILLS = path.join(ROOT, 'skills');
+const KNOWLEDGE = path.join(ROOT, 'knowledge');
+const AGENTS_MD = path.join(ROOT, 'AGENTS.md');
+const QUIET = process.argv.includes('--quiet');
+
+const DEFAULT_MAX_AGENTS_CHARS = 12288;
+const DEFAULT_MAX_RULE_CHARS = 450;
+const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SCOPES = ['universal', 'work', 'personal'];
+const CATEGORY_ENUM = {通用规范: 1, 工程架构: 1, 运维环境: 1, 领域知识: 1};
+const KIND_ENUM = ['spec', 'method', 'reference', 'case', 'log', 'navigation'];
+const AUTHORITY_ENUM = ['canonical', 'implementation', 'process'];
+const STATUS_ENUM = ['active', 'experimental', 'archived', 'superseded'];
+const SCOPE_ENUM = ['shared', 'global', 'project', 'skill', 'local'];
+const REQUIRED_INDEX_FIELDS = ['id', 'title', 'path', 'category', 'kind', 'authority', 'scope', 'status', 'summary', 'updatedAt'];
+
+const errors = [];
+const warnings = [];
+const passed = [];
+const err = m => errors.push(m);
+const warn = m => warnings.push(m);
+const rel = p => path.relative(ROOT, p).split(path.sep).join('/');
+const cjk = s => /[\u3400-\u9fff]/.test(String(s || ''));
+const categoryDesc = v => (v && typeof v === 'object' && !Array.isArray(v) ? v.desc || v.description || '' : typeof v === 'string' ? v : '');
+
+// ================================================================ 读取辅助
+
+function readOrNull(p) {
+  try {
+    return fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '');
+  } catch {
+    return null;
+  }
+}
+
+function localConfig() {
+  const home = process.env.AGENT_ASSET_HOME || os.homedir();
+  try {
+    return JSON.parse(fs.readFileSync(path.join(path.resolve(home), '.agents', 'config', 'local.json'), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function walk(dir, out = [], skip = () => false) {
+  let list;
+  try {
+    list = fs.readdirSync(dir, {withFileTypes: true});
+  } catch {
+    return out;
+  }
+  for (const e of list) {
+    const p = path.join(dir, e.name);
+    if (e.name === '.git' || e.name === 'node_modules') continue;
+    if (skip(p, e)) continue;
+    if (e.isDirectory()) walk(p, out, skip);
+    else if (e.isFile()) out.push(p);
+  }
+  return out;
+}
+
+/** 剥掉围栏代码块与行内反引号：里面的 ](...) 多是命令举例，不是本地文件链接。 */
+function safeDecode(s) {
+  try {
+    return decodeURI(s);
+  } catch {
+    return s;
+  }
+}
+
+function proseOnly(text) {
+  return String(text)
+    .replace(/^\uFEFF/, '')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/~~~[\s\S]*?~~~/g, '')
+    .split(/`[^`\n]*`/)
+    .join(' ');
+}
+
+/** 仓库是否是 Git 工作区（有 .git）。不是就没有「已跟踪文件」这回事。 */
+function isGitRepo() {
+  return fs.existsSync(path.join(ROOT, '.git'));
+}
+
+/** 给定路径下被 git 跟踪的文件（相对仓库根）。没有 git 或出错时返回 []，交给调用方按「无法判断」处理。 */
+function trackedFilesUnder(relPath) {
+  if (!isGitRepo()) return [];
+  try {
+    const out = execFileSync('git', ['-C', ROOT, 'ls-files', '-z', '--', relPath], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']});
+    return out.split('\0').map(x => x.trim()).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function gitignoredNames() {
+  const text = readOrNull(path.join(ROOT, '.gitignore')) || '';
+  const set = new Set();
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\/?skills\/([a-z0-9-]+)\/?$/.exec(line.trim());
+    if (m) set.add(m[1]);
+  }
+  return set;
+}
+
+// ================================================================ frontmatter
+
+function frontmatterText(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+  if (lines[0].trim() !== '---') return null;
+  for (let i = 1; i < lines.length; i++) if (lines[i].trim() === '---') return {fm: lines.slice(1, i).join('\n'), body: lines.slice(i + 1).join('\n')};
+  return null;
+}
+
+function scalar(raw) {
+  return String(raw ?? '').replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
+/** 顶层键 → 值；块标量（> / |）取续行拼成一行。用于 description 这类可能跨行的字段。 */
+function topLevel(fm) {
+  const out = {};
+  const lines = fm.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s/.test(line) || !line.trim()) continue;
+    const m = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
+    if (!m) continue;
+    if (!(m[1] in out)) out[m[1]] = {values: [], count: 0, order: i};
+    out[m[1]].count++;
+    const inline = m[2].trim();
+    if (/^[>|][+-]?$/.test(inline)) {
+      const body = [];
+      for (const n of lines.slice(i + 1)) {
+        if (!/^\s{1,}\S/.test(n)) break;
+        body.push(n.trim());
+      }
+      out[m[1]].values.push(body.join(''));
+    } else out[m[1]].values.push(scalar(inline));
+  }
+  const plain = {};
+  for (const [k, v] of Object.entries(out)) plain[k] = v.values.join('');
+  return {plain, raw: out};
+}
+
+function metadataBlock(fm) {
+  const lines = fm.split('\n');
+  const start = lines.findIndex(l => /^metadata:\s*(?:#.*)?$/.test(l));
+  const out = {};
+  if (start < 0) return out;
+  for (const line of lines.slice(start + 1)) {
+    if (!/^\s/.test(line)) break;
+    const m = /^\s+([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
+    if (m && !(m[1] in out)) out[m[1]] = scalar(m[2]);
+  }
+  return out;
+}
+
+/** agents/openai.yaml 的 interface: 段。只认该段：正文里同名串不算元数据。 */
+function interfaceFields(text) {
+  const out = {};
+  const lines = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+  const start = lines.findIndex(l => /^interface:\s*(?:#.*)?$/.test(l));
+  if (start < 0) return out;
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim() && !/^\s/.test(line)) break;
+    const m = /^\s+([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
+    if (!m) continue;
+    const inline = m[2].trim();
+    if (/^[>|][+-]?$/.test(inline)) {
+      const body = [];
+      for (const n of lines.slice(i + 1)) {
+        if (!/^\s{3,}\S/.test(n)) break;
+        body.push(n.trim());
+      }
+      out[m[1]] = body.join(' ');
+    } else out[m[1]] = scalar(inline);
+  }
+  return out;
+}
+
+const PLACEHOLDER = /^(?:<.*>|TODO|TBD|待补|待填|占位|placeholder|example)$/i;
+
+// ================================================================ 1) AGENTS.md 预算与结构
+
+/**
+ * 治理阈值的权威源是仓库内的 config/governance.json（随仓库走，团队一致）；
+ * 本机 <.agents/config/local.json> 的 governance 段只用于本机特例覆盖（例如本机想更严格）。
+ * 两处都没有就用脚本内的默认值。
+ */
+function repoGovernance() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'governance.json'), 'utf8'));
+    return raw.governance && typeof raw.governance === 'object' ? raw.governance : raw;
+  } catch {
+    return {};
+  }
+}
+
+const repoCfg = repoGovernance();
+const localCfg = localConfig().governance || {};
+const pickNumber = (key, fallback) => {
+  const v = localCfg[key] ?? repoCfg[key];
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+const MAX_AGENTS_CHARS = pickNumber('maxAgentsChars', DEFAULT_MAX_AGENTS_CHARS);
+const MAX_RULE_CHARS = pickNumber('maxRuleChars', DEFAULT_MAX_RULE_CHARS);
+
+function checkAgentsMd() {
+  const text = readOrNull(AGENTS_MD);
+  if (text == null) {
+    err('缺少 AGENTS.md（全局提示词真源）');
+    return;
+  }
+  const chars = [...text].length;
+  if (chars > MAX_AGENTS_CHARS) {
+    err(`AGENTS.md 超预算：${chars} / ${MAX_AGENTS_CHARS} 字符（超出 ${chars - MAX_AGENTS_CHARS}）。长篇操作细节下沉到 skills/ 或 knowledge/，AGENTS.md 只留红线、判据与指针`);
+  } else if (chars > MAX_AGENTS_CHARS * 0.9) {
+    warn(`AGENTS.md 接近预算：${chars} / ${MAX_AGENTS_CHARS} 字符（已用 ≥90%，下一条新规则前先下沉）`);
+  } else passed.push(`AGENTS.md 篇幅 ${chars}/${MAX_AGENTS_CHARS} 字符`);
+
+  const lines = text.split(/\r?\n/);
+  let inFence = false;
+  let longRules = 0;
+  for (const [i, line] of lines.entries()) {
+    if (/^\s{0,3}(?:```|~~~)/.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    if (line.startsWith('- ')) {
+      const len = [...line].length;
+      if (len > MAX_RULE_CHARS) {
+        longRules++;
+        err(`AGENTS.md:${i + 1} 单条规则 ${len} 字符超过上限 ${MAX_RULE_CHARS}：请将长篇操作细节下沉至 skills/ 或 knowledge/，AGENTS.md 仅保留红线、判据与指针`);
+      }
+    }
+    if (/^\s{0,3}#{1,6}\s*修订记录|^\s*修订记录\s*[:：]/.test(line)) {
+      err(`AGENTS.md:${i + 1} 出现「修订记录」段落：变更缘由写 git 提交说明，不在全局提示词里留改稿痕迹`);
+    }
+  }
+  const traces = [
+    [/^\s*(?:用户|对方|你)(?:说|问|提到)[:：]/, '对话痕迹（用户说/你问…）'],
+    [/^\s*(?:本次|这次)(?:修改|改动|调整|优化)[:：]/, '改稿说明（本次修改…）'],
+    [/\b(?:As (?:you )?(?:requested|mentioned)|Per your request)\b/i, '对话痕迹（As you requested）'],
+  ];
+  for (const [i, line] of lines.entries()) {
+    if (inFence) break;
+    for (const [re, label] of traces) {
+      if (re.test(line)) err(`AGENTS.md:${i + 1} 含${label}：${line.trim().slice(0, 60)}（落盘只写成稿）`);
+    }
+  }
+  if (!longRules) passed.push(`AGENTS.md 单条规则均在 ${MAX_RULE_CHARS} 字符内`);
+  if (!/skills\/README\.md|knowledge\/README\.md/.test(text)) warn('AGENTS.md 里没有指向 skills/README.md 或 knowledge/README.md 的入口：新会话找不到技能与知识目录');
+}
+
+// ================================================================ 2) 技能规范
+
+function skillDirs() {
+  if (!fs.existsSync(SKILLS)) return [];
+  return fs.readdirSync(SKILLS, {withFileTypes: true})
+    .filter(e => e.isDirectory() && !e.isSymbolicLink() && !e.name.startsWith('.'))
+    .map(e => e.name)
+    .sort();
+}
+
+function checkSkills() {
+  if (!fs.existsSync(SKILLS)) {
+    err('缺少 skills/ 目录');
+    return [];
+  }
+  const ignored = gitignoredNames();
+  const rows = [];
+  const before = errors.length;
+  for (const name of skillDirs()) {
+    const dir = path.join(SKILLS, name);
+    const md = path.join(dir, 'SKILL.md');
+    const text = readOrNull(md);
+    if (text == null) {
+      err(`skills/${name}/ 缺 SKILL.md：有目录但不是技能（要么补齐，要么删除目录）`);
+      continue;
+    }
+    if (!NAME_RE.test(name)) err(`技能目录名不合规：skills/${name}（只允许英文小写字母、数字和连字符）`);
+    const parsed = frontmatterText(text);
+    if (!parsed) {
+      err(`skills/${name}/SKILL.md 缺 frontmatter（至少要有 name、description、scope）`);
+      continue;
+    }
+    const {plain, raw} = topLevel(parsed.fm);
+    for (const [k, v] of Object.entries(raw)) if (v.count > 1) err(`skills/${name}/SKILL.md frontmatter 重复键 ${k}（解析结果取决于工具，必须只写一次）`);
+    if (!raw.name) err(`skills/${name}/SKILL.md frontmatter 缺 name`);
+    else if (raw.name.values[0] !== name) err(`技能名不一致：目录 skills/${name} 与 frontmatter name: ${raw.name.values[0]}（必须完全一致）`);
+    if (!NAME_RE.test(plain.name || '')) err(`技能 name 不合规：${plain.name || '(空)'}（应匹配 ${NAME_RE.source}）`);
+    const desc = plain.description || '';
+    if (!desc.trim()) err(`skills/${name}/SKILL.md 缺 description`);
+    else if (!cjk(desc)) err(`技能 description 未中文化：skills/${name}`);
+    else if (PLACEHOLDER.test(desc.trim())) err(`技能 description 还是占位符：skills/${name}`);
+    if (!plain.scope) err(`技能缺 scope：skills/${name}（必填 ${SCOPES.join(' / ')}）`);
+    else if (!SCOPES.includes(plain.scope)) err(`技能 scope 非法：skills/${name} → ${plain.scope}（合法值 ${SCOPES.join(' / ')}）`);
+
+    // 正文不得有「修订记录」段落标题；围栏里的示例行不算
+    let inFence = false;
+    for (const [i, line] of parsed.body.split('\n').entries()) {
+      if (/^\s{0,3}(?:```|~~~)/.test(line)) {
+        inFence = !inFence;
+        continue;
+      }
+      if (!inFence && /^\s{0,3}#{1,6}\s*修订记录|^\s*修订记录\s*[:：]/.test(line)) {
+        err(`技能正文出现修订记录段落：skills/${name}/SKILL.md:${i + 1}（变更缘由写 git 提交说明）`);
+      }
+    }
+
+    // 中文元数据三字段
+    const yamlPath = path.join(dir, 'agents', 'openai.yaml');
+    const yaml = readOrNull(yamlPath);
+    if (yaml == null) err(`缺少技能元数据：skills/${name}/agents/openai.yaml（没有它，各 agent 列表里没有中文名与触发说明）`);
+    else {
+      const iface = interfaceFields(yaml);
+      for (const key of ['display_name', 'short_description', 'default_prompt']) {
+        const v = iface[key];
+        if (!v) err(`skills/${name}/agents/openai.yaml 缺 ${key}`);
+        else if (!cjk(v)) err(`skills/${name} 的 ${key} 未中文化：${v}`);
+        else if (PLACEHOLDER.test(v.trim()) || /^<.*>$/.test(v.trim())) err(`skills/${name} 的 ${key} 还是占位符：${v}`);
+        else if (key === 'display_name' && v.includes(name)) warn(`skills/${name} 的 display_name 用了英文标识符「${v}」：显示名给人看，用中文名更合适`);
+      }
+      if (iface.default_prompt && !iface.default_prompt.includes(`$${name}`)) warn(`skills/${name} 的 default_prompt 没引用 $${name}：各 agent 里点选时不好复现`);
+    }
+
+    // 私有技能三要素：visibility: private + .gitignore 排除 + scope: personal。
+    // 只要出现任一私有信号（私有标记、.gitignore 排除、scope: personal 且描述里写明只在本机），
+    // 就按私有技能校验三要素——缺哪项报哪项。任一项缺失的后果都是私有内容随仓库同步出去。
+    // scope: personal 只是弱信号：手写的私人信息技能最容易漏掉另两项，所以它也要被拉进来校验。
+    const meta = metadataBlock(parsed.fm);
+    const vis = meta.visibility === 'private';
+    const ign = ignored.has(name);
+    if (vis || ign || plain.scope === 'personal') {
+      const missing = [];
+      if (!vis) missing.push('metadata.visibility: private');
+      if (!ign) missing.push(`.gitignore 里的 skills/${name}/`);
+      if (plain.scope !== 'personal') missing.push(`scope: personal（当前 ${plain.scope || '空'}）`);
+      if (missing.length) {
+        err(`私有技能 skills/${name} 三要素不全，缺：${missing.join('、')}。缺任何一项，私有内容都可能随仓库同步出去，或被目录列表当成共享技能`);
+      }
+      // .gitignore 只影响未跟踪文件：公开技能改私有后，已跟踪的文件仍会随 push 出去。
+      const tracked = trackedFilesUnder(`skills/${name}`);
+      if (tracked.length) {
+        err(`私有技能 skills/${name} 仍被 Git 跟踪（${tracked.length} 个文件），.gitignore 对已跟踪文件无效，请执行 git rm --cached -r skills/${name} 取消跟踪后再校验`);
+      }
+    }
+    rows.push({name, scope: plain.scope, visibility: vis ? 'private' : 'shared', ignored: ign});
+  }
+  if (errors.length === before) passed.push(`技能 ${rows.length} 个：命名、frontmatter、中文元数据、分类标记均一致`);
+  return rows;
+}
+
+// ================================================================ 3) 知识库索引闭合
+
+function checkKnowledge() {
+  const indexFile = path.join(KNOWLEDGE, 'index.json');
+  const text = readOrNull(indexFile);
+  if (text == null) {
+    err('缺少 knowledge/index.json（知识库索引）');
+    return;
+  }
+  let index;
+  try {
+    index = JSON.parse(text);
+  } catch (e) {
+    err(`knowledge/index.json 不是合法 JSON：${e.message}`);
+    return;
+  }
+  const items = Array.isArray(index.items) ? index.items : [];
+  if (!Array.isArray(index.items)) err('knowledge/index.json 缺 items 数组');
+  if (!index.version) err('knowledge/index.json 缺 version');
+  const before = errors.length;
+  // 分类表的唯一权威源是 config/categories.json（与 gen-readme 同一来源，registry-first）：
+  // 改分类只改它，生成器与守卫都从这里取。index.json 的 categories 只在权威文件缺失时兜底。
+  const catFile = path.join(ROOT, 'config', 'categories.json');
+  const catText = readOrNull(catFile);
+  let catSource = 'config/categories.json';
+  let categories;
+  if (catText != null) {
+    try {
+      const cfgCat = JSON.parse(catText);
+      const table = cfgCat.categories && typeof cfgCat.categories === 'object' ? cfgCat.categories : cfgCat;
+      const keys = Object.keys(table).filter(k => k !== 'version' && k !== 'note' && categoryDesc(table[k]));
+      if (!keys.length) err('config/categories.json 里没有任何分类（没有说明的分类会被当成空表）：至少保留一个分类');
+      categories = keys;
+    } catch (e) {
+      err(`config/categories.json 不是合法 JSON：${e.message}`);
+      categories = Object.keys(index.categories || CATEGORY_ENUM);
+      catSource = 'knowledge/index.json（config/categories.json 损坏）';
+    }
+  } else {
+    categories = Object.keys(index.categories || CATEGORY_ENUM);
+    catSource = 'knowledge/index.json（缺 config/categories.json）';
+  }
+  const indexOnly = Object.keys(index.categories || {}).filter(k => !categories.includes(k));
+  if (indexOnly.length) warn(`knowledge/index.json 的 categories 里有 config/categories.json 未登记的分类：${indexOnly.join('、')}（以 config/categories.json 为准，建议删掉索引里的过时分类）`);
+  const ids = new Map();
+  const paths = new Map();
+  for (const [n, it] of items.entries()) {
+    const at = `items[${n}]${it.id ? `（${it.id}）` : ''}`;
+    for (const f of REQUIRED_INDEX_FIELDS) if (it[f] == null || String(it[f]).trim() === '') err(`知识索引 ${at} 缺必填字段 ${f}`);
+    if (it.id && ids.has(it.id)) err(`知识索引 id 重复：${it.id}`);
+    if (it.id) ids.set(it.id, it);
+    if (it.category && !categories.includes(it.category)) err(`知识索引 ${at} category 非法：${it.category}（分类表来源：${catSource}）`);
+    if (it.kind && !KIND_ENUM.includes(it.kind)) err(`知识索引 ${at} kind 非法：${it.kind}（合法值 ${KIND_ENUM.join(' / ')}）`);
+    if (it.authority && !AUTHORITY_ENUM.includes(it.authority)) err(`知识索引 ${at} authority 非法：${it.authority}`);
+    if (it.scope && !SCOPE_ENUM.includes(it.scope)) err(`知识索引 ${at} scope 非法：${it.scope}（合法值 ${SCOPE_ENUM.join(' / ')}）`);
+    if (it.status && !STATUS_ENUM.includes(it.status)) err(`知识索引 ${at} status 非法：${it.status}`);
+    if (it.summary && (typeof it.summary !== 'string' || [...it.summary.trim()].length < 8)) err(`知识索引 ${at} summary 太短：写一句能让人判断「要不要读」的中文简述`);
+    if (it.updatedAt && !/^\d{4}-\d{2}-\d{2}$/.test(String(it.updatedAt))) err(`知识索引 ${at} updatedAt 应为 YYYY-MM-DD：${it.updatedAt}`);
+    if (it.path && paths.has(it.path)) err(`知识索引 path 重复登记同一份文件：${it.path}（应合并为一条）`);
+    if (it.path) paths.set(it.path, it.id || at);
+
+    if (it.path && /^[A-Za-z]:[\\/]/.test(it.path)) err(`知识索引 ${at} path 不允许写本机绝对路径：${it.path}`);
+
+    if (it.status === 'archived') {
+      const sup = it.supersededBy;
+      if (!sup) err(`知识索引 ${at} 已归档，但缺 supersededBy（指向接替它的条目，便于换代追溯）`);
+      else if (!items.some(x => x.id === sup)) err(`知识索引 ${at} 的 supersededBy 指向不存在的条目：${sup}`);
+    }
+    if (it.path && it.status !== 'superseded') {
+      const target = path.resolve(ROOT, it.path);
+      const inside = !path.relative(ROOT, target).startsWith('..');
+      if (!inside) err(`知识索引 ${at} path 越出仓库：${it.path}`);
+      else if (!fs.existsSync(target)) err(`知识索引 ${at} 指向的文件不存在：${it.path}`);
+    }
+  }
+
+  // 反向闭合：知识库里的文档必须登记，否则索引与目录会各说各话
+  const orphans = [];
+  if (fs.existsSync(KNOWLEDGE)) {
+    for (const f of walk(KNOWLEDGE)) {
+      if (!/\.md$/i.test(f)) continue;
+      if (path.basename(f).toLowerCase() === 'readme.md') continue;
+      const r = rel(f);
+      // 分类表里的分类目录天然存在，文档尚未登记时按「未登记文档」报，不算孤儿之外的额外噪音。
+      if (!paths.has(r)) orphans.push(r);
+    }
+  }
+  for (const o of orphans) err(`知识库孤儿文档：${o} 没在 knowledge/index.json 登记（新增文档必须登记；随手草稿请删掉或先登记）`);
+  if (errors.length === before) passed.push(`知识库 ${items.length} 条：索引字段合法、文件齐全、无孤儿文档`);
+}
+
+// ================================================================ 4) Markdown 本地相对链接
+
+function checkLocalLinks() {
+  const files = [];
+  if (fs.existsSync(AGENTS_MD)) files.push(AGENTS_MD);
+  if (fs.existsSync(SKILLS)) {
+    for (const name of skillDirs()) {
+      const md = path.join(SKILLS, name, 'SKILL.md');
+      if (fs.existsSync(md)) files.push(md);
+      const refs = path.join(SKILLS, name, 'references');
+      if (fs.existsSync(refs)) files.push(...walk(refs).filter(f => /\.md$/i.test(f)));
+    }
+  }
+  if (fs.existsSync(KNOWLEDGE)) files.push(...walk(KNOWLEDGE).filter(f => /\.md$/i.test(f)));
+  let count = 0;
+  let broken = 0;
+  for (const file of files) {
+    const text = proseOnly(readOrNull(file) || '');
+    for (const m of text.matchAll(/\]\(\s*(?:<([^>]+)>|([^)\s]+))\s*\)/g)) {
+      const raw = (m[1] || m[2] || '').trim();
+      const target = raw.split('#')[0].split('?')[0];
+      if (!target) continue;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//') || target.startsWith('/') || /^[A-Za-z]:[\\/]/.test(target)) continue;
+      count++;
+      // 依次尝试原文与百分号解码后的写法：中文路径有些工具写成 %E4%B8%AD… 形式，两种都算可达。
+      const candidates = new Set();
+      for (const form of [target, safeDecode(target)]) {
+        const abs = path.resolve(path.dirname(file), form);
+        if (!path.relative(ROOT, abs).startsWith('..')) candidates.add(abs);
+      }
+      if (![...candidates].some(c => fs.existsSync(c))) {
+        broken++;
+        err(`链接失效：${rel(file)} → ${raw}`);
+      }
+    }
+  }
+  if (!broken) passed.push(`本地相对链接 ${count} 条全部可达`);
+}
+
+// ================================================================ 5) 残留物与凭据
+
+const RESIDUE = [
+  [/\.bak$/i, '*.bak'],
+  [/\.bak[-._][^/]*$/i, '.bak-<时间戳> 备份'],
+  [/\.tmp$/i, '*.tmp'],
+  [/\.orig$/i, '*.orig'],
+  [/(^|\/)\.DS_Store$/, '.DS_Store'],
+  [/(^|\/)Thumbs\.db$/i, 'Thumbs.db'],
+  [/(^|\/)__pycache__\//, '__pycache__/'],
+];
+const SKIP_DIRS = /(^|\/)(?:\.git|node_modules|\.venv|\.cache|dist|build|_archive)\//;
+const TEXT_EXT = /\.(?:md|mjs|cjs|js|ts|json|ya?ml|toml|txt|sh|ps1|py|cfg|ini|html|css)$/i;
+
+const SECRET_RULES = [
+  [/-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/, '私钥块'],
+  [/\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}/, 'API 密钥（sk- 开头）'],
+  [/\bgh[pousr]_[A-Za-z0-9]{30,}/, 'GitHub Token'],
+  [/\bgithub_pat_[A-Za-z0-9_]{40,}/, 'GitHub Token'],
+  [/\bAKIA[0-9A-Z]{16}\b/, '云厂商访问密钥（AKIA 开头）'],
+  [/\bxox[abprs]-[A-Za-z0-9-]{10,}/, 'Slack Token'],
+  [/\bglpat-[A-Za-z0-9_-]{20,}/, 'GitLab Token'],
+];
+const SECRET_EXEMPT = /(?:sk-x{6,}|placeholder|your[_-]?key|\.\.\.|<[^>]+>|example)/i;
+
+function checkResidueAndSecrets() {
+  const files = walk(ROOT, [], p => SKIP_DIRS.test(`${rel(p)}/`));
+  let residue = 0;
+  for (const f of files) {
+    const r = rel(f);
+    const hit = RESIDUE.find(([re]) => re.test(r));
+    if (hit) {
+      residue++;
+      err(`残留物：${r}（${hit[1]}）：备份与临时文件不进仓库，删掉或移出仓库目录`);
+    }
+  }
+  if (!residue) passed.push('工作区无 .bak / .tmp / .orig / .DS_Store 等残留物');
+
+  let hits = 0;
+  for (const f of files) {
+    if (!TEXT_EXT.test(f)) continue;
+    const text = readOrNull(f);
+    if (text == null) continue;
+    const lines = text.split(/\r?\n/);
+    for (const [i, line] of lines.entries()) {
+      for (const [re, label] of SECRET_RULES) {
+        const m = re.exec(line);
+        if (!m || SECRET_EXEMPT.test(m[0])) continue;
+        hits++;
+        err(`疑似明文凭据：${rel(f)}:${i + 1}（${label}）。密钥不入仓库：移到 git 外的本机配置目录（~/.agents/config/），文档里只写键名`);
+        break;
+      }
+    }
+  }
+  if (!hits) passed.push('无明文密钥或私钥块');
+}
+
+// ================================================================ 主流程
+
+// 真源直驻模式提示：仓库根正好是某个 AI 工具配置目录（如 ~/.agents）时，入口路径与真源路径重合，
+// link 会把它判为「位于真源仓库内」。这是受支持的用法，但要提醒用户入口与仓库不再分离。
+if (/[/\\]\.(agents|codex|claude|dsh|zcode|gemini|windsurf|cursor)$/.test(ROOT.split(path.sep).join('/'))) {
+  warn(`仓库根 ${ROOT} 直接位于 AI 工具目录内：入口与真源重合，link 会跳过这些入口（受支持的真源直驻模式；新建仓库时更推荐独立目录，便于整体备份与迁移）`);
+}
+
+checkAgentsMd();
+const skillRows = checkSkills();
+checkKnowledge();
+checkLocalLinks();
+checkResidueAndSecrets();
+
+// 汇总输出：错误在前，警告其次，通过的项垫底
+if (!QUIET) {
+  for (const e of errors) console.log(`✗ ${e}`);
+  for (const w of warnings) console.log(`⚠ ${w}`);
+}
+for (const p of passed) if (!QUIET) console.log(`✓ ${p}`);
+console.log('');
+console.log(`检查完成：${errors.length} 项错误 / ${warnings.length} 项警告 / ${passed.length} 组通过（技能 ${skillRows.length} 个）`);
+process.exit(errors.length ? 1 : 0);

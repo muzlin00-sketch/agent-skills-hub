@@ -1,0 +1,4 @@
+interface:
+  display_name: "技能子代理（混元3D生成）"
+  short_description: "调用腾讯云 TokenHub 混元 Hy3D 3.6 异步图生/文生 3D 接口，支持续查与下载模型"
+  default_prompt: "使用 $hunyuan-3d 核对输入图、网格与贴图参数及计费范围，提交混元 Hy3D 3.6 异步 3D 生成任务并取回模型。"

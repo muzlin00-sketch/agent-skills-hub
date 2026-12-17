@@ -85,7 +85,9 @@
     "image": "<outputs-image 的绝对路径>",
     "tts": "<outputs-tts 的绝对路径>",
     "image-max-download-mb": 50,
-    "video-max-download-mb": 800
+    "video-max-download-mb": 800,
+    "model-3d": "<outputs-model-3d 的绝对路径>",
+    "model-3d-max-download-mb": 300
   },
   "endpoints": {
     "compute": {
@@ -98,13 +100,23 @@
       "base-url": "https://grsai.dakka.com.cn",
       "alt-base-url": "https://grsaiapi.com",
       "timeout-sec": 600,
-      "video-timeout-sec": 1800
+      "video-timeout-sec": 1800,
+      "web-url": "https://grsai.com/zh",
+      "mirror-web-url": "https://grsai.ai",
+      "console-url": "https://grsai.com/zh/dashboard"
     },
     "ai12": {
       "base-url": "https://cdn.12ai.org",
       "direct-base-url": "https://api.12ai.org",
       "timeout-sec": 900,
-      "video-timeout-sec": 3600
+      "video-timeout-sec": 3600,
+      "web-url": "https://new.12ai.org/",
+      "console-url": "https://api.12ai.org/console"
+    },
+    "tokenhub": {
+      "base-url": "https://tokenhub.tencentmaas.com",
+      "console-url": "https://console.cloud.tencent.com/tokenhub/apikey",
+      "3d-timeout-sec": 900
     }
   },
   "deploys": {

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agent-assets-skills/config/local.schema.json",
+  "title": "本机配置文件",
+  "description": "~/.agents/config/local.json 的结构。按域分组的嵌套对象，键名与 config/registry.json 的点号键一一对应（paths.asset-repo 即 {\"paths\": {\"asset-repo\": ...}}）。不含 secrets 域：密钥只从环境变量或 runtime 配置文件读取。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "host": { "$ref": "#/$defs/host" },
+    "paths": { "$ref": "#/$defs/paths" },
+    "roots": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "null"] },
+      "description": "知识库 external://<name>/ 指向的本机目录；缺键即视为这台机器没有那份资料。"
+    },
+    "tools": { "type": "object", "additionalProperties": true },
+    "models": { "type": "object", "additionalProperties": true },
+    "outputs": { "type": "object", "additionalProperties": true },
+    "endpoints": { "type": "object", "additionalProperties": true },
+    "deploys": { "type": "object", "additionalProperties": true },
+    "peers": { "type": "object", "additionalProperties": true },
+    "runtime": { "type": "object", "additionalProperties": true }
+  },
+  "$defs": {
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "本机身份。角色与档位决定装哪类技能、是否校验 external 资料。",
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "user": { "type": ["string", "null"] },
+        "role": { "enum": ["personal", "work", null] },
+        "profile": { "enum": ["full", "universal", "personal", "work", null] },
+        "platform": { "enum": ["windows", "macos", "linux", null] },
+        "shell": { "enum": ["pwsh", "bash", "zsh", null] },
+        "lan": { "type": ["string", "null"], "description": "本机局域网地址（个人设备 IP，只写本机配置）" },
+        "tailscale-ip": { "type": ["string", "null"], "description": "本机 Tailscale 地址（脚本探测不到时兜底）" }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "本机路径。profile 是历史键名，与 host.profile 等价，旧文件继续可读。",
+      "properties": {
+        "profile": { "enum": ["full", "universal", "personal", "work", null] },
+        "asset-repo": { "type": ["string", "null"] },
+        "skills-container": { "type": ["string", "null"] },
+        "container-external": { "type": "array", "items": { "type": "string" } },
+        "agents-md-source": { "type": ["string", "null"] },
+        "agents-md-entries": { "type": "array", "items": { "type": "string" } },
+        "handoff-root": { "type": ["string", "null"] },
+        "tts-state": { "type": ["string", "null"] },
+        "wechat-scan-roots": {
+          "oneOf": [
+            { "type": "array", "items": { "type": "string" } },
+            { "type": "string" }
+          ],
+          "description": "路径清单既接受数组，也接受 path.delimiter 分隔的字符串（与环境变量同形）。"
+        }
+      }
+    }
+  }
+}

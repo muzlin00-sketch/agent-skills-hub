@@ -1,4 +1,4 @@
 interface:
-  display_name: "Blender 3D 建模"
-  short_description: "用 MCP 驱动本机 Blender 建模、布景、导入资产与导出"
-  default_prompt: "使用 $blender-mcp 在 Blender 里做……"
+  display_name: "Blender MCP 工具"
+  short_description: "通过 MCP 工具连接并操作 Blender：执行 bpy、查场景、取图、导资产与排障"
+  default_prompt: "使用 $blender-mcp 调用 Blender MCP 工具完成……"

@@ -1,0 +1,64 @@
+{
+  "name": "agent-system-bootstrap",
+  "version": "1.2.0",
+  "private": false,
+  "description": "Unify AGENTS.md / CLAUDE.md prompts and skills in one canonical repository. Read-only scan, layered memory, deterministic guards, nine engineering pillars and reproducible framework packaging.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Mooz",
+  "keywords": [
+    "ai-skill",
+    "agent-skills",
+    "agent",
+    "agents-md",
+    "claude-md",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini-cli",
+    "context-engineering",
+    "context-rot",
+    "prompt-governance",
+    "knowledge-base",
+    "single-source-of-truth",
+    "multi-agent",
+    "governance",
+    "scaffold",
+    "zero-dependency"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/e2e.test.mjs",
+    "scan": "node scripts/scan-existing.mjs",
+    "init": "node scripts/init-scaffold.mjs",
+    "package": "node scripts/package-release.mjs"
+  },
+  "files": [
+    "SKILL.md",
+    "agents/",
+    "references/",
+    "scripts/",
+    "templates/",
+    ".claude-plugin/",
+    ".codex-plugin/",
+    ".cursor-plugin/",
+    "gemini-extension.json",
+    "README.md",
+    "README.en.md",
+    "llms.txt",
+    "CITATION.cff",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/muzlin00-sketch/agent-system-bootstrap.git"
+  },
+  "bugs": {
+    "url": "https://github.com/muzlin00-sketch/agent-system-bootstrap/issues"
+  },
+  "homepage": "https://github.com/muzlin00-sketch/agent-system-bootstrap#readme"
+}

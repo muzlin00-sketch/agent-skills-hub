@@ -1,18 +1,35 @@
-// 环境依赖：可选远程推理节点（换环境即失效；本机不依赖此项也可运行）
+// 环境依赖：company（公司内网/开发主机，离职或换环境即失效；本机不依赖此项也可运行）
 // 平台接入共享常量与密钥解析（image-agent / video-gen-agent 共用）。
 // 仅收敛重复的 Base URL 常量与「从 runtime.env 读取密钥」逻辑；
 // HTTP 提交、异步轮询、下载等业务逻辑仍由各脚本自持。
 import { readFileSync } from 'fs';
+import { getConfig } from './config.mjs';
 
-/** 各平台 Base URL（环境变量优先，默认值与历史实现一致）。 */
+/**
+ * 各平台 Base URL 与网页入口（环境变量 > 本机配置 > 注册表默认值，口径与 config/registry.json 对齐）。
+ *
+ * baseUrl / altBaseUrl / directBaseUrl 是给脚本发请求用的 API 基址，默认值保持历史行为不变；
+ * webUrl / consoleUrl 是人访问的网页地址（官网、控制台），脚本不发请求，只供引导用户去登录、
+ * 查额度、看定价或读文档。默认值与 config/registry.json 的 endpoints.<平台>.*-url 一致，改地址先改注册表。
+ */
 export const PLATFORMS = {
   grs: {
-    baseUrl: () => process.env.GRS_BASE_URL || 'https://grsai.dakka.com.cn',
+    baseUrl: () => getConfig('endpoints.grs.base-url', { fallback: 'https://grsai.dakka.com.cn' }),
     altBaseUrl: 'https://grsaiapi.com', // 全球节点，国内节点失败时可换
+    webUrl: () => getConfig('endpoints.grs.web-url', { fallback: 'https://grsai.com/zh' }), // 官网中文站（英文 https://grsai.com/ ，镜像 https://grsai.ai/ ）
+    mirrorWebUrl: () => getConfig('endpoints.grs.mirror-web-url', { fallback: 'https://grsai.ai' }), // 镜像域名：grsai.com 需要代理时用，内容一致
+    consoleUrl: () => getConfig('endpoints.grs.console-url', { fallback: 'https://grsai.com/zh/dashboard' }), // 控制台：登录、API Key、额度；站内文档在 /dashboard/documents/ 下
   },
   ai12: {
-    baseUrl: () => process.env.AI12_BASE_URL || 'https://cdn.12ai.org',
+    baseUrl: () => getConfig('endpoints.ai12.base-url', { fallback: 'https://cdn.12ai.org' }),
     directBaseUrl: 'https://api.12ai.org', // CDN 不稳时的直连端点
+    webUrl: () => getConfig('endpoints.ai12.web-url', { fallback: 'https://new.12ai.org/' }), // 官网总入口
+    consoleUrl: () => getConfig('endpoints.ai12.console-url', { fallback: 'https://api.12ai.org/console' }), // New API 控制台：登录、API Key、额度、定价
+  },
+  tokenhub: {
+    baseUrl: () => getConfig('endpoints.tokenhub.base-url', { fallback: 'https://tokenhub.tencentmaas.com' }),
+    intlBaseUrl: 'https://tokenhub-intl.tencentcloudmaas.com', // 国际站端点（与国内站密钥不可混用）
+    consoleUrl: () => getConfig('endpoints.tokenhub.console-url', { fallback: 'https://console.cloud.tencent.com/tokenhub/apikey' }),
   },
 };
 

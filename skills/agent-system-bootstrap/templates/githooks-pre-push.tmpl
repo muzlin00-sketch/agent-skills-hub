@@ -1,0 +1,38 @@
+#!/bin/sh
+# pre-push 门禁：推送前自动跑一遍全量守卫。任何一项红，推送中止。
+#
+# 这是仓库自己的版本库钩子（core.hooksPath=.githooks），不进 git 历史，
+# 但会随仓库目录一起被复制；换一台机器 clone 后执行一次：
+#   git config core.hooksPath .githooks
+#
+# 临时跳过（只建议在流水线会再跑一遍时用）：git push --no-verify
+# 检查器优先用 node；没有 node 时只给警告，不阻断——守卫用不了不等于代码有问题，
+# 但这次推送没有被检查这件事必须说出来。
+
+FORCE=0
+for arg in "$@"; do
+  [ "$arg" = "--no-verify" ] && FORCE=1
+done
+if [ "$FORCE" = "1" ]; then
+  echo "[pre-push] 跳过检查（--no-verify）"
+  exit 0
+fi
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$ROOT" || exit 1
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "[pre-push] 警告：找不到 node，跳过守卫检查（没有检查就推送，请人工确认）"
+  exit 0
+fi
+
+echo "[pre-push] 运行：node tools/skill-ctl.mjs verify"
+node tools/skill-ctl.mjs verify
+STATUS=$?
+if [ "$STATUS" -ne 0 ]; then
+  echo ""
+  echo "[pre-push] 守卫未通过，推送已中止。按上面的报错修完后重试；确有急事可 git push --no-verify（这次推送就没有检查了）。"
+  exit "$STATUS"
+fi
+echo "[pre-push] 守卫通过，继续推送。"
+exit 0

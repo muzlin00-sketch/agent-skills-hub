@@ -1,0 +1,293 @@
+#!/usr/bin/env node
+/**
+ * gen-readme.mjs —— 目录生成器（本仓库自带，只依赖 Node.js 内置模块）。
+ *
+ * 生成物（全部自动覆盖，不要手改）：
+ *   skills/README.md                    技能总目录
+ *   knowledge/README.md                 知识库入口
+ *   knowledge/<分类>/README.md          各分类目录
+ *
+ * 数据来源：
+ *   技能：skills/<name>/SKILL.md 的 frontmatter + agents/openai.yaml 的 interface
+ *   知识：knowledge/index.json 的 items；分类表以 config/categories.json 为准，缺失时回退 index.json 的 categories
+ *
+ * 规则：标了 metadata.visibility: private 的私有技能只在本机存在，不写进会被同步的 README。
+ *
+ * 用法: node tools/gen-readme.mjs [--check]
+ *   --check  只比对不写入；有差异时退出码 1（CI / verify 用）
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const SKILLS = path.join(ROOT, 'skills');
+const KNOWLEDGE = path.join(ROOT, 'knowledge');
+const CHECK_ONLY = process.argv.includes('--check');
+
+const DEFAULT_CATEGORIES = {
+  通用规范: '跨项目通用的写作、协作与维护规范',
+  工程架构: '架构设计、工程实践与技术选型',
+  运维环境: '环境搭建、部署、排障与本机工具',
+  领域知识: '业务与行业的专门知识',
+};
+
+const cell = x =>
+  String(x ?? '')
+    .replaceAll('|', '\\|')
+    .replace(/[\r\n]+/g, ' ')
+    .trim();
+
+function walk(dir, out = []) {
+  let list;
+  try {
+    list = fs.readdirSync(dir, {withFileTypes: true});
+  } catch {
+    return out;
+  }
+  for (const e of list) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, out);
+    else if (e.isFile()) out.push(p);
+  }
+  return out;
+}
+
+function frontmatterText(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+  if (lines[0].trim() !== '---') return null;
+  for (let i = 1; i < lines.length; i++) if (lines[i].trim() === '---') return lines.slice(1, i).join('\n');
+  return null;
+}
+
+function scalar(raw) {
+  return String(raw ?? '').replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
+function fmValue(fm, key) {
+  if (fm == null) return '';
+  const lines = fm.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s/.test(lines[i])) continue;
+    const m = new RegExp(`^${key}\\s*:\\s*(.*)$`).exec(lines[i]);
+    if (!m) continue;
+    const inline = m[1].trim();
+    if (!/^[>|][+-]?$/.test(inline)) return scalar(inline);
+    const body = [];
+    for (const n of lines.slice(i + 1)) {
+      if (!/^\s+\S/.test(n)) break;
+      body.push(n.trim());
+    }
+    return body.join('');
+  }
+  return '';
+}
+
+function metaValue(fm, key) {
+  if (fm == null) return '';
+  const lines = fm.split('\n');
+  const start = lines.findIndex(l => /^metadata:\s*$/.test(l));
+  if (start < 0) return '';
+  for (const line of lines.slice(start + 1)) {
+    if (!/^\s/.test(line)) break;
+    const m = /^\s+([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
+    if (m && m[1] === key) return scalar(m[2]);
+  }
+  return '';
+}
+
+function interfaceDisplay(yaml) {
+  const lines = String(yaml).split('\n');
+  const start = lines.findIndex(l => /^interface:\s*$/.test(l));
+  if (start < 0) return '';
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() && !/^\s/.test(line)) break;
+    const m = /^\s+display_name:\s*(.*)$/.exec(line);
+    if (m) return scalar(m[1]);
+  }
+  return '';
+}
+
+// ================================================================ 数据收集
+
+function collectSkills() {
+  if (!fs.existsSync(SKILLS)) return {shared: [], privateCount: 0};
+  const shared = [];
+  let privateCount = 0;
+  for (const name of fs.readdirSync(SKILLS, {withFileTypes: true}).filter(e => e.isDirectory() && !e.isSymbolicLink()).map(e => e.name).sort()) {
+    const md = path.join(SKILLS, name, 'SKILL.md');
+    if (!fs.existsSync(md)) continue;
+    const text = fs.readFileSync(md, 'utf8');
+    const fm = frontmatterText(text);
+    const yamlPath = path.join(SKILLS, name, 'agents', 'openai.yaml');
+    const yaml = fs.existsSync(yamlPath) ? fs.readFileSync(yamlPath, 'utf8') : '';
+    if (metaValue(fm, 'visibility') === 'private') {
+      privateCount++;
+      continue;
+    }
+    shared.push({
+      id: name,
+      title: interfaceDisplay(yaml) || name,
+      scope: fmValue(fm, 'scope') || 'universal',
+      summary: fmValue(fm, 'description'),
+      path: `${name}/SKILL.md`,
+    });
+  }
+  return {shared, privateCount};
+}
+
+/**
+ * 分类表的唯一权威源是仓库里的 config/categories.json：改分类只改这一处，
+ * gen-readme 与 check-all 都从这里取。文件缺失或损坏时回退 index.json 的 categories，再回退默认表。
+ * 返回 {table, source}，source 用于提示「权威源缺失，已回退」。
+ */
+function loadCategoryTable(fallback) {
+  const file = path.join(ROOT, 'config', 'categories.json');
+  if (fs.existsSync(file)) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+      const table = raw.categories && typeof raw.categories === 'object' ? raw.categories : raw;
+      const clean = {};
+      for (const [k, v] of Object.entries(table)) {
+        if (k === 'version' || k === 'note') continue;
+        const desc = typeof v === 'string' ? v : v && typeof v === 'object' ? v.desc || v.description || '' : '';
+        clean[k.trim()] = String(desc || '').trim();
+      }
+      if (Object.keys(clean).length) return {table: clean, source: 'config/categories.json'};
+    } catch (e) {
+      console.error(`config/categories.json 不是合法 JSON：${e.message}；回退到索引里的分类表`);
+    }
+  }
+  const fallbackTable = fallback && Object.keys(fallback).length ? fallback : DEFAULT_CATEGORIES;
+  return {table: fallbackTable, source: fallback ? 'knowledge/index.json' : '内置默认表'};
+}
+
+function collectKnowledge() {
+  const file = path.join(KNOWLEDGE, 'index.json');
+  const empty = {items: [], categories: loadCategoryTable(null).table};
+  if (!fs.existsSync(file)) return empty;
+  let index;
+  try {
+    index = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  } catch (e) {
+    console.error(`knowledge/index.json 不是合法 JSON：${e.message}`);
+    process.exit(1);
+  }
+  const items = (index.items || []).map(it => ({
+    ...it,
+    category: it.category || Object.keys(index.categories || DEFAULT_CATEGORIES)[0],
+    summary: it.summary || '',
+    status: it.status || 'active',
+    authority: it.authority || 'canonical',
+    kind: it.kind || 'reference',
+    updatedAt: it.updatedAt || '',
+  }));
+  return {items, categories: loadCategoryTable(index.categories).table};
+}
+
+// ================================================================ 渲染
+
+function renderSkills({shared, privateCount}) {
+  const rows = shared
+    .map(s => `| [${cell(s.title)}](<${s.path}>) | \`${s.id}\` | ${cell(s.scope)} | ${cell(s.summary)} |`)
+    .join('\n');
+  const table = shared.length
+    ? `| 技能名 | 标识符 | 装机范围 | 用途 / 触发条件 |\n|---|---|---|---|\n${rows}`
+    : '（还没有技能：用 `node tools/skill-ctl.mjs new <技能名> --scope universal` 建第一个）';
+  return `# 技能总目录
+
+> 由 \`node tools/gen-readme.mjs\` 从各技能 SKILL.md 与 agents/openai.yaml 自动生成，请勿手改。
+> 新建技能用 \`node tools/skill-ctl.mjs new <技能名> --scope universal|work|personal|private\`，写完正文跑 \`node tools/skill-ctl.mjs verify\`。
+
+共 ${shared.length} 个共享技能；本机私有技能 ${privateCount} 个（标了 \`metadata.visibility: private\`，不写入本目录）。
+装机范围：\`universal\` 所有机器都装；\`work\` 工作机装；\`personal\` 只装本机。
+
+${table}
+
+长文原理与案例在[知识库](../knowledge/README.md)；全局红线与路由在[AGENTS.md](../AGENTS.md)。
+`;
+}
+
+function renderKnowledgeIndex({items, categories}) {
+  const counts = Object.keys(categories).map(c => [c, items.filter(i => i.category === c).length]);
+  const nav = counts.map(([c, n]) => `| [${c}](./${c}/README.md) | ${cell(categories[c])} | ${n} |`).join('\n');
+  return `# 知识库入口
+
+> 由 \`node tools/gen-readme.mjs\` 从 knowledge/index.json 自动生成，请勿手改。
+> 新增或修改知识条目的唯一动作：改文档，然后在 index.json 登记一条，再跑生成器；\`verify\` 会拦住没登记的孤儿文档。
+
+共 ${items.length} 条。
+
+| 分类 | 说明 | 条目数 |
+|---|---|---|
+${nav || '| （空） | | 0 |'}
+
+机器检索读 [index.json](./index.json)。相关入口：[技能总目录](../skills/README.md) · [全局规则](../AGENTS.md)。
+`;
+}
+
+function renderCategory(cat, desc, items, categories) {
+  const rows = items
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+    .map(it => `| [${cell(it.title)}](<${relFrom(path.join(KNOWLEDGE, cat), path.join(ROOT, it.path))}>) | ${cell(it.summary)} | \`${it.authority} / ${it.status}\` · ${cell(it.updatedAt)} | \`${it.id}\` |`)
+    .join('\n');
+  const table = items.length
+    ? `| 文档名 | 简述 / 何时读 | 权威 / 状态 · 更新 | id |\n|---|---|---|---|\n${rows}`
+    : '（本分类还没有条目）';
+  const others = Object.keys(categories).filter(c => c !== cat).map(c => `[${c}](../${c}/README.md)`);
+  return `# ${cat}
+
+${desc || ''}
+
+[返回知识库](../README.md)${others.length ? ` · 其他分类：${others.join(' / ')}` : ''}
+
+> 自动生成，请修改 index.json 后重新运行 \`node tools/gen-readme.mjs\`。
+
+${table}
+`;
+}
+
+function relFrom(dir, target) {
+  return path.relative(dir, target).split(path.sep).join('/');
+}
+
+// ================================================================ 写入 / 比对
+
+const outputs = [];
+const {shared, privateCount} = collectSkills();
+outputs.push([path.join(SKILLS, 'README.md'), renderSkills({shared, privateCount})]);
+const kb = collectKnowledge();
+outputs.push([path.join(KNOWLEDGE, 'README.md'), renderKnowledgeIndex(kb)]);
+for (const [cat, desc] of Object.entries(kb.categories)) {
+  const items = kb.items.filter(i => i.category === cat);
+  outputs.push([path.join(KNOWLEDGE, cat, 'README.md'), renderCategory(cat, desc, items, kb.categories)]);
+}
+// 索引里出现的分类若不在分类表里，也生成一份目录，避免文档落在没有入口的目录
+for (const cat of new Set(kb.items.map(i => i.category))) {
+  if (kb.categories[cat]) continue;
+  const items = kb.items.filter(i => i.category === cat);
+  outputs.push([path.join(KNOWLEDGE, cat, 'README.md'), renderCategory(cat, '(分类表里没有登记这个分类)', items, kb.categories)]);
+}
+
+const changed = [];
+for (const [file, content] of outputs) {
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;
+  if (current === content.replace(/\r\n/g, '\n')) continue;
+  changed.push(path.relative(ROOT, file).split(path.sep).join('/'));
+  if (!CHECK_ONLY) {
+    fs.mkdirSync(path.dirname(file), {recursive: true});
+    fs.writeFileSync(file, content, 'utf8');
+  }
+}
+
+if (CHECK_ONLY) {
+  if (changed.length) {
+    console.log(`目录需要重新生成（${changed.length} 个文件）：${changed.join('、')}；跑 node tools/gen-readme.mjs`);
+    process.exit(1);
+  }
+  console.log(`目录已是最新（${outputs.length} 个文件）`);
+  process.exit(0);
+}
+console.log(`${changed.length ? `已更新 ${changed.length} 个目录文件` : '目录无变化'}：技能 ${shared.length} 个（私有 ${privateCount} 个未列出）、知识 ${kb.items.length} 条`);

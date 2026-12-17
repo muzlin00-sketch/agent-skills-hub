@@ -1,0 +1,849 @@
+#!/usr/bin/env node
+/**
+ * skill-ctl.mjs —— 技能库治理命令行（本仓库自带，只依赖 Node.js 内置模块）。
+ *
+ * 一句话：新建技能、判定归属、审计一致性、把各 AI 工具入口安全地链到本仓库、交付前一条命令终验。
+ *
+ * 用法:
+ *   node tools/skill-ctl.mjs new <技能名> --scope <universal|work|personal|private> [--description "…"]
+ *   node tools/skill-ctl.mjs classify [技能名]        判定归属；不带名字等价于 audit
+ *   node tools/skill-ctl.mjs audit [--list] [--json]  审计分类一致性；--list 输出稳定编号清单
+ *   node tools/skill-ctl.mjs link [--apply] [--home <dir>] [--tools a,b,c]
+ *   node tools/skill-ctl.mjs status [--home <dir>]
+ *   node tools/skill-ctl.mjs verify [--home <dir>] [--check-links]
+ *
+ * 配置来源（优先级从高到低）：--home <dir> → 环境变量 AGENT_ASSET_HOME → os.homedir()。
+ * 本机名单只读 <家目录>/.agents/config/local.json；脚本里不硬编码任何项目名或机器名。
+ *
+ * 退出码：0 通过 / 2 用法错误 / 1 不通过或执行中出错。
+ */
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const SKILLS = path.join(ROOT, 'skills');
+const TOOLS = path.join(ROOT, 'tools');
+const WIN = process.platform === 'win32';
+const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SCOPES = ['universal', 'work', 'personal'];
+const CATEGORY_LABEL = {universal: '通用', work: '工作项目', personal: '本机适配', private: '本机私有'};
+
+// ================================================================ 基础工具
+
+function lstatOrNull(p) {
+  try {
+    return fs.lstatSync(p);
+  } catch {
+    return null;
+  }
+}
+
+function realOrNull(p) {
+  try {
+    return fs.realpathSync.native ? fs.realpathSync.native(p) : fs.realpathSync(p);
+  } catch {
+    return null;
+  }
+}
+
+function isDir(p) {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function exists(p) {
+  return Boolean(lstatOrNull(p));
+}
+
+function readJsonOrNull(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  } catch {
+    return null;
+  }
+}
+
+function pathKey(p) {
+  return WIN ? path.resolve(p).toLowerCase() : path.resolve(p);
+}
+
+/** 两侧都取「字面路径」与「真实路径」交叉比较：/tmp 与 /private/tmp 这类等价写法才不会误判。 */
+function samePath(a, b) {
+  if (!a || !b) return false;
+  const A = new Set([pathKey(a), pathKey(realOrNull(a) || a)]);
+  for (const x of [pathKey(b), pathKey(realOrNull(b) || b)]) if (A.has(x)) return true;
+  return false;
+}
+
+/**
+ * 目标位置是否「本身就是真源」：仓库被直接建在工具目录里（例如仓库根就是 ~/.agents）时，
+ * 入口路径与真源路径是同一个物理位置。此时绝不能备份、也不能建自指链接（会变成 ELOOP）。
+ * 判据三选一：字面路径相同 / 解析到同一路径 / 同一 inode（硬链接或已穿越父目录链接）。
+ */
+function samePhysicalPlace(dest, target) {
+  if (path.resolve(dest) === path.resolve(target)) return true;
+  const stDest = lstatOrNull(dest);
+  if (!stDest) return false;
+  const stTarget = lstatOrNull(target);
+  if (!stTarget) return false;
+  if (!stDest.isSymbolicLink() && !stTarget.isSymbolicLink() && stDest.dev === stTarget.dev && stDest.ino === stTarget.ino) return true;
+  const realDest = realOrNull(dest);
+  const realTarget = realOrNull(target);
+  return Boolean(realDest && realTarget && samePath(realDest, realTarget));
+}
+
+function stamp(d = new Date()) {
+  const z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+}
+
+function warn(msg) {
+  process.stderr.write(`${msg}\n`);
+}
+
+function rel2home(home, p) {
+  const r = path.relative(home, p);
+  if (r === '') return '~';
+  if (r.startsWith('..') || path.isAbsolute(r)) return p;
+  return `~/${r.split(path.sep).join('/')}`;
+}
+
+// ================================================================ 参数解析
+
+const VALUE_FLAGS = new Set(['--scope', '--description', '--home', '--tools']);
+
+function parseArgs(list) {
+  const flags = {};
+  const positional = [];
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i];
+    if (!a.startsWith('-')) {
+      positional.push(a);
+      continue;
+    }
+    const eq = a.indexOf('=');
+    const flag = eq > 0 ? a.slice(0, eq) : a;
+    if (VALUE_FLAGS.has(flag)) {
+      const v = eq > 0 ? a.slice(eq + 1) : list[++i];
+      if (v == null || v.startsWith('--')) throw new Error(`${flag} 需要一个值`);
+      flags[flag.slice(2)] = v;
+    } else {
+      flags[flag.slice(2)] = true;
+    }
+  }
+  return {flags, positional};
+}
+
+function resolveHome(flags) {
+  const raw = flags.home || process.env.AGENT_ASSET_HOME || os.homedir();
+  const abs = path.resolve(raw);
+  if (!isDir(abs)) throw new Error(`家目录不存在或不是目录：${abs}（用 --home 或 AGENT_ASSET_HOME 指定）`);
+  return abs;
+}
+
+// ================================================================ 本机名单
+
+function localConfigOf(home) {
+  return readJsonOrNull(path.join(home, '.agents', 'config', 'local.json')) || {};
+}
+
+function asList(v) {
+  if (Array.isArray(v)) return v.filter(x => typeof x === 'string' && x.trim());
+  if (typeof v === 'string' && v.trim()) return [v.trim()];
+  return [];
+}
+
+/** 两种键名都认（小驼峰 / 连字符），认不出就是空名单——空名单只会让判定更保守。 */
+function signalsOf(local) {
+  const priv = local.privacy || {};
+  const work = local.work || {};
+  return {
+    privateProjects: asList(priv.privateProjects ?? priv['project-names']),
+    privateDomains: asList(priv.privateDomains ?? priv['project-domains']),
+    privateHosts: asList(priv.privateHosts ?? priv['online-hosts']),
+    privateSkills: asList(priv.privateSkills ?? priv['private-skills']),
+    workProjects: asList(work.workProjects ?? work['project-names']),
+    workSkills: asList(work.workSkills ?? work['private-skills']),
+  };
+}
+
+/**
+ * 家目录当前绑定的真源仓库（local.json 的 paths.assetRepo；同时兼容连字符写法 paths['asset-repo']）。没绑定返回 null。
+ * 这是「这个家目录属于哪个仓库」的唯一凭据：link --apply 靠它挡住「在临时仓库里误改宿主入口」。
+ */
+function boundRepoOf(home) {
+  const paths = localConfigOf(home).paths || {};
+  const raw = paths.assetRepo ?? paths['asset-repo'];
+  return typeof raw === 'string' && raw.trim() ? path.resolve(raw.trim()) : null;
+}
+
+function hostRoleOf(home) {
+  const local = localConfigOf(home);
+  return String(local.host?.role || process.env.AGENT_HOST_ROLE || '').trim().toLowerCase();
+}
+
+// ================================================================ SKILL.md 解析与判定
+
+function frontmatterText(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+  if (lines[0].trim() !== '---') return null;
+  for (let i = 1; i < lines.length; i++) if (lines[i].trim() === '---') return lines.slice(1, i).join('\n');
+  return null;
+}
+
+function cleanScalar(raw) {
+  return String(raw ?? '').replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
+function frontmatterValue(text, key) {
+  const fm = frontmatterText(text);
+  if (fm == null) return '';
+  for (const line of fm.split('\n')) {
+    if (/^\s/.test(line)) continue;
+    const m = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
+    if (m && m[1] === key) {
+      const v = m[2].trim();
+      return /^[>|][+-]?$/.test(v) ? '' : cleanScalar(v);
+    }
+  }
+  return '';
+}
+
+function metadataValue(text, key) {
+  const fm = frontmatterText(text);
+  if (fm == null) return '';
+  const lines = fm.split('\n');
+  const start = lines.findIndex(l => /^metadata:\s*(?:#.*)?$/.test(l));
+  if (start < 0) return '';
+  for (const line of lines.slice(start + 1)) {
+    if (!/^\s/.test(line)) break;
+    const m = /^\s+([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
+    if (m && m[1] === key) return cleanScalar(m[2]);
+  }
+  return '';
+}
+
+function isPrivateSkill(text) {
+  return metadataValue(text, 'visibility') === 'private';
+}
+
+/**
+ * .gitignore 是否排除了整个技能目录。手工写 `skills/my-app/*` 或 `skills/my-app` 同样算数——
+ * 判据是「这个目录的内容出不进仓库」，不是某一行字面写法。
+ */
+function gitignoreHas(name) {
+  const file = path.join(ROOT, '.gitignore');
+  if (!fs.existsSync(file)) return false;
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`^/?skills/${esc}(?:/\\*{1,2}|/)?$`);
+  return fs.readFileSync(file, 'utf8').split(/\r?\n/).map(l => l.trim()).some(l => re.test(l));
+}
+
+/**
+ * 归属判定：顺序固定，第一个命中的档位就是结论。
+ *   1. 私密信号（本机名单里的项目/域名/主机/技能名，或 SKILL.md 标了 visibility: private）→ private
+ *   2. 工作项目名（名单），或 scope: work → work
+ *   3. scope: personal → personal
+ *   4. 其余 → universal
+ * 私有一档判偏的代价最大（私有内容会随仓库同步出去），所以它最先判。
+ */
+function classifySkill(name, text, sig) {
+  const scope = frontmatterValue(text, 'scope');
+  const privateHits = [];
+  for (const v of sig.privateProjects) if (v && text.includes(v)) privateHits.push(`正文含私人项目名「${v}」`);
+  for (const v of sig.privateDomains) if (v && text.includes(v)) privateHits.push(`正文含私人域名「${v}」`);
+  for (const v of sig.privateHosts) if (v && text.includes(v)) privateHits.push(`正文含内部主机地址「${v}」`);
+  if (sig.privateSkills.includes(name)) privateHits.push('本机配置把该技能登记为私有');
+  if (isPrivateSkill(text)) privateHits.push('SKILL.md 标了 metadata.visibility: private');
+  if (privateHits.length) return {category: 'private', scope, reasons: privateHits};
+
+  const workHits = [];
+  for (const v of sig.workProjects) if (v && text.includes(v)) workHits.push(`正文含工作项目名「${v}」`);
+  if (sig.workSkills.includes(name)) workHits.push('本机配置把该技能登记为工作项目技能');
+  if (workHits.length) return {category: 'work', scope, reasons: workHits};
+  if (scope === 'work') return {category: 'work', scope, reasons: ['scope: work —— 只在工作机安装']};
+  if (scope === 'personal') return {category: 'personal', scope, reasons: ['scope: personal —— 本机适配实现']};
+  return {category: 'universal', scope, reasons: [`scope: ${scope || '(未标注)'} —— 所有机器都安装`]};
+}
+
+/** 判定对还不够，标记也得一致：私有技能必须「visibility: private + .gitignore 排除 + scope: personal」三件齐。 */
+function classificationProblems(name, text, result) {
+  const out = [];
+  const {category, scope} = result;
+  const vis = isPrivateSkill(text);
+  const ignored = gitignoreHas(name);
+  if (!scope) out.push(`缺 scope（frontmatter 必填 ${SCOPES.join(' / ')}）`);
+  else if (!SCOPES.includes(scope)) out.push(`scope 非法：${scope}（合法值 ${SCOPES.join(' / ')}）`);
+  if (category === 'private') {
+    if (!vis) out.push('判为私有，但没标 metadata.visibility: private');
+    if (!ignored) out.push(`判为私有，但 .gitignore 没排除 skills/${name}/（私有内容会随仓库同步出去）`);
+    if (scope !== 'personal') out.push(`判为私有，但 scope 是 ${scope || '(空)'}（私有技能一律 scope: personal）`);
+  } else {
+    if (vis) out.push(`判为${CATEGORY_LABEL[category]}，却标了 visibility: private（标记与判定矛盾）`);
+    if (ignored) out.push('被 .gitignore 排除，但正文不含任何私密信号（要么删排除项，要么把项目名列进本机 privacy 名单）');
+    if (category === 'work' && scope === 'personal') out.push('判为工作项目，却是 scope: personal（工作机装不到）');
+  }
+  return out;
+}
+
+function listSkillNames() {
+  if (!isDir(SKILLS)) return [];
+  return fs.readdirSync(SKILLS, {withFileTypes: true})
+    .filter(e => e.isDirectory() && !e.isSymbolicLink() && fs.existsSync(path.join(SKILLS, e.name, 'SKILL.md')))
+    .map(e => e.name)
+    .sort();
+}
+
+function readSkill(name) {
+  const file = path.join(SKILLS, name, 'SKILL.md');
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+}
+
+function auditRows(home) {
+  const sig = signalsOf(localConfigOf(home));
+  return listSkillNames().map(name => {
+    const text = readSkill(name) || '';
+    const result = classifySkill(name, text, sig);
+    return {
+      name,
+      ...result,
+      problems: classificationProblems(name, text, result),
+      visibility: isPrivateSkill(text) ? 'private' : 'shared',
+      gitignored: gitignoreHas(name),
+    };
+  });
+}
+
+// ================================================================ 链接层
+
+/** 家目录下可能存在的 AI 工具。promptFile 默认 AGENTS.md；Claude Code 与 Gemini CLI 用各自文件名。 */
+const TOOL_CATALOG = [
+  {id: 'agents', dir: '.agents', always: true},
+  {id: 'codex', dir: '.codex'},
+  {id: 'claude', dir: '.claude', promptFile: 'CLAUDE.md'},
+  {id: 'dsh', dir: '.dsh'},
+  {id: 'zcode', dir: '.zcode'},
+  {id: 'gemini', dir: '.gemini', promptFile: 'GEMINI.md'},
+  {id: 'windsurf', dir: '.windsurf'},
+  {id: 'cursor', dir: '.cursor'},
+  {id: 'opencode', dir: path.join('.config', 'opencode')},
+];
+
+function discoverTools(home, only) {
+  const wanted = only ? new Set(only.split(',').map(s => s.trim()).filter(Boolean)) : null;
+  return TOOL_CATALOG.filter(t => (!wanted || wanted.has(t.id)) && isDir(path.join(home, t.dir)));
+}
+
+/**
+ * 建链接。目录：POSIX 用 dir 链接，Windows 用 junction（创建 junction 不需要管理员权限）；
+ * 单文件：优先 symlink，权限不足时退回 hardlink（同一磁盘、同一文件系统即可）。
+ */
+function makeLink(linkPath, target, type) {
+  const kinds = type === 'dir' ? (WIN ? ['junction'] : ['dir']) : ['file'];
+  const errors = [];
+  for (const kind of kinds) {
+    try {
+      fs.symlinkSync(target, linkPath, kind);
+      return {ok: true, how: kind};
+    } catch (e) {
+      errors.push(`${kind}: ${e.code || e.message}`);
+      if (e.code === 'EEXIST') return {ok: false, error: '目标位置已被占用'};
+    }
+  }
+  if (type === 'file') {
+    try {
+      fs.linkSync(target, linkPath);
+      return {ok: true, how: 'hardlink'};
+    } catch (e) {
+      errors.push(`hardlink: ${e.code || e.message}`);
+    }
+  }
+  return {ok: false, error: errors.join('；')};
+}
+
+/** 安全备份：只重命名、不删除、不递归。返回备份后的路径。 */
+function backupPath(p) {
+  const base = `${p}.bak-${stamp()}`;
+  if (!lstatOrNull(base)) return base;
+  for (let i = 1; i < 100; i++) if (!lstatOrNull(`${base}-${i}`)) return `${base}-${i}`;
+  throw new Error(`无法生成唯一的备份名：${base}`);
+}
+
+/**
+ * 计划：算出「该链接什么、该备份什么」。计划与执行分离，--dry-run 打印的就是真执行会做的事。
+ * 守卫：实体条目绝不覆盖——先改名为 .bak-<时间戳>；仓库里没有的条目（工具自带）原样保留。
+ */
+function planLinks(home, toolIds) {
+  const tools = discoverTools(home, toolIds);
+  const promptTarget = path.join(ROOT, 'AGENTS.md');
+  const role = hostRoleOf(home);
+  const allowed = role === 'work' ? ['work', 'universal'] : role === 'personal' ? SCOPES : null;
+  const sig = signalsOf(localConfigOf(home));
+  const plan = {home, repo: ROOT, role, prompts: [], skills: [], notes: []};
+  if (!fs.existsSync(promptTarget)) plan.notes.push('仓库里没有 AGENTS.md：提示词入口无法建链，先跑 init-scaffold 或手工建一份');
+
+  for (const t of tools) {
+    if (!fs.existsSync(promptTarget)) break;
+    const dest = path.join(home, t.dir, t.promptFile || 'AGENTS.md');
+    const st = lstatOrNull(dest);
+    const item = {tool: t.id, dest, shown: rel2home(home, dest), target: promptTarget, action: 'link', detail: ''};
+    // 先判「这就是真源本身」：仓库直驻工具目录、或父目录整链已解析到仓库时，不动它就是正确的。
+    if (samePhysicalPlace(dest, promptTarget)) {
+      item.action = 'ok';
+      item.detail = '位于真源仓库内，无需建链';
+      plan.prompts.push(item);
+      continue;
+    }
+    if (st?.isSymbolicLink()) {
+      const real = realOrNull(dest);
+      if (samePath(real, promptTarget)) item.action = 'ok';
+      else {
+        item.action = 'relink';
+        item.detail = real ? `当前指向 ${real}` : '当前是悬空链接';
+      }
+    } else if (st) {
+      item.action = 'backup';
+      item.detail = st.isDirectory() ? '原位置是实体目录' : '原位置是实体文件';
+    }
+    plan.prompts.push(item);
+  }
+
+  for (const t of tools) {
+    const container = path.join(home, t.dir, 'skills');
+    for (const name of listSkillNames()) {
+      const scope = frontmatterValue(readSkill(name) || '', 'scope');
+      const dest = path.join(container, name);
+      const item = {tool: t.id, name, dest, shown: rel2home(home, dest), target: path.join(SKILLS, name), action: 'link', detail: ''};
+      if (allowed && scope && !allowed.includes(scope)) {
+        item.action = 'skip';
+        item.detail = `scope=${scope}，本机角色 ${role} 只装 ${allowed.join('/')}`;
+      } else if (sig.privateSkills.includes(name) && t.id !== 'agents') {
+        item.action = 'skip';
+        item.detail = '本机私有技能只进 .agents 总库';
+      } else if (samePhysicalPlace(dest, item.target)) {
+        // 父目录整链到仓库/总库、或仓库直驻该工具目录：同一个物理目录已经在位，不重复挂载。
+        item.action = 'ok';
+        item.detail = '位于真源仓库内，无需建链';
+      } else {
+        const st = lstatOrNull(dest);
+        if (st?.isSymbolicLink()) {
+          const real = realOrNull(dest);
+          if (samePath(real, item.target)) item.action = 'ok';
+          else {
+            item.action = 'relink';
+            item.detail = real ? `当前指向 ${real}` : '当前是悬空链接';
+          }
+        } else if (st) {
+          item.action = 'backup';
+          item.detail = st.isDirectory() ? '原位置是实体目录' : '原位置是实体文件';
+        }
+      }
+      plan.skills.push(item);
+    }
+  }
+  plan.notes.push('仓库里没有的条目（如 .system、手工安装的外部技能）原样保留：不建链、不删除、不统计。');
+  return plan;
+}
+
+function printPlan(plan) {
+  const lines = [`仓库：${plan.repo}`, `家目录：${plan.home}（角色：${plan.role || '未设置，默认全装'}）`, '', '提示词入口：'];
+  const promptLabel = {ok: '已就绪', link: '新建链接', relink: '改指向后建链', backup: '原文件备份为 .bak-<时间戳> 后建链'};
+  if (!plan.prompts.length) lines.push('  （未发现任何工具目录）');
+  for (const p of plan.prompts) lines.push(`  ${p.shown}  ${promptLabel[p.action]}${p.detail ? `（${p.detail}）` : ''}`);
+  const counts = {};
+  for (const s of plan.skills) counts[s.action] = (counts[s.action] || 0) + 1;
+  lines.push('', `技能链接：${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' / ') || '无'}`);
+  const skillLabel = {link: '新建', relink: '改指向', backup: '备份后建链', skip: '跳过'};
+  for (const s of plan.skills) {
+    if (s.action === 'ok') continue;
+    lines.push(`  ${s.shown}  ${skillLabel[s.action]}${s.detail ? `（${s.detail}）` : ''}`);
+  }
+  if (plan.notes.length) {
+    lines.push('');
+    for (const n of plan.notes) lines.push(`  · ${n}`);
+  }
+  return lines.join('\n');
+}
+
+function applyPlan(plan) {
+  const done = [];
+  const failed = [];
+  const backups = [];
+
+  /** 把一个位置清成「可建链」：链接直接摘掉，实体改名备份。绝不递归删除。 */
+  const clear = dest => {
+    const st = lstatOrNull(dest);
+    if (!st) return;
+    if (st.isSymbolicLink()) {
+      fs.unlinkSync(dest);
+      return;
+    }
+    const bak = backupPath(dest);
+    fs.renameSync(dest, bak);
+    backups.push(bak);
+  };
+
+  const doOne = (item, type) => {
+    try {
+      fs.mkdirSync(path.dirname(item.dest), {recursive: true});
+      clear(item.dest);
+      const r = makeLink(item.dest, item.target, type);
+      if (!r.ok) {
+        failed.push(`${item.shown}: ${r.error}`);
+        return;
+      }
+      if (type === 'dir' && !samePath(realOrNull(item.dest), item.target)) {
+        failed.push(`${item.shown}: 建好后解析到 ${realOrNull(item.dest) || '(悬空)'}，应为 ${item.target}`);
+        return;
+      }
+      done.push(`${item.shown}（${r.how}）`);
+    } catch (e) {
+      failed.push(`${item.shown}: ${e.code || e.message}`);
+    }
+  };
+
+  for (const p of plan.prompts) if (p.action !== 'ok') doOne(p, 'file');
+  for (const s of plan.skills) if (s.action !== 'ok' && s.action !== 'skip') doOne(s, 'dir');
+
+  const notes = [];
+  const cursorRules = path.join(plan.home, '.cursor', 'rules');
+  const bridge = path.join(cursorRules, 'agents-bridge.mdc');
+  if (isDir(cursorRules) && !exists(bridge)) {
+    try {
+      fs.writeFileSync(
+        bridge,
+        [
+          '---',
+          'description: 桥接说明：全局规则以仓库 AGENTS.md 为唯一真源',
+          'alwaysApply: true',
+          '---',
+          '',
+          '全局规则与技能以仓库 AGENTS.md 与 skills/ 为唯一真源，改动都在仓库里做，不在这里另写副本。',
+          '',
+        ].join('\n'),
+        'utf8',
+      );
+      done.push(`${rel2home(plan.home, bridge)}（Cursor 桥接说明）`);
+    } catch (e) {
+      notes.push(`Cursor 桥接说明没写成：${e.code || e.message}`);
+    }
+  } else if (isDir(cursorRules)) {
+    notes.push('Cursor 规则目录已有桥接说明，未改动。');
+  }
+  return {done, failed, backups, notes};
+}
+
+/** 只读校验：入口与技能链接是否都指向本仓库。 */
+function checkLinks(home, toolIds) {
+  const plan = planLinks(home, toolIds);
+  const problems = [];
+  for (const p of plan.prompts) if (p.action !== 'ok') problems.push(`提示词入口未指向真源：${p.shown}（${p.action}${p.detail ? `，${p.detail}` : ''}）`);
+  for (const s of plan.skills) {
+    if (s.action === 'ok' || s.action === 'skip') continue;
+    problems.push(`技能链接未就绪：${s.shown}（${s.action}${s.detail ? `，${s.detail}` : ''}）`);
+  }
+  return {ok: problems.length === 0, problems, plan};
+}
+
+// ================================================================ 子命令
+
+function usage(err) {
+  if (err) warn(`错误：${err}\n`);
+  console.log(`用法:
+  node tools/skill-ctl.mjs new <技能名> --scope <universal|work|personal|private> [--description "…"]
+  node tools/skill-ctl.mjs classify [技能名]
+  node tools/skill-ctl.mjs audit [--list] [--json]
+  node tools/skill-ctl.mjs link [--apply] [--home <dir>] [--tools a,b,c] [--force-rebind]
+  node tools/skill-ctl.mjs status [--home <dir>]
+  node tools/skill-ctl.mjs verify [--home <dir>] [--check-links]
+  node tools/skill-ctl.mjs bundle [--out <dir>] [--overwrite|--force] [--dry-run]`);
+  return err ? 2 : 0;
+}
+
+function runGenReadme() {
+  const file = path.join(TOOLS, 'gen-readme.mjs');
+  if (!fs.existsSync(file)) {
+    warn('提示：tools/gen-readme.mjs 不存在，跳过目录生成。');
+    return 0;
+  }
+  const r = spawnSync(process.execPath, [file], {cwd: ROOT, encoding: 'utf8'});
+  if (r.status === 0) {
+    process.stdout.write(`✓ 已刷新目录：${(r.stdout || '').trim()}\n`);
+    return 0;
+  }
+  warn(`✗ 目录生成失败：\n${(r.stderr || r.stdout || '').trim()}`);
+  return r.status || 1;
+}
+
+function cmdNew(args) {
+  const name = args.positional[0];
+  if (!name) return usage('new 需要技能名');
+  if (!NAME_RE.test(name)) return usage(`技能名不合规：${name}（只允许英文小写字母、数字和连字符，如 code-review、git-workflow）`);
+  const scopeArg = args.flags.scope;
+  if (!['universal', 'work', 'personal', 'private'].includes(scopeArg)) {
+    return usage('new 需要 --scope <universal|work|personal|private>（private 即本机私有项目：写成 personal 加私有标记）');
+  }
+  const dir = path.join(SKILLS, name);
+  if (exists(dir)) {
+    warn(`技能已存在：skills/${name}/。要改归属先核对分类：node tools/skill-ctl.mjs classify ${name}`);
+    return 1;
+  }
+  const isPrivate = scopeArg === 'private';
+  const scope = isPrivate ? 'personal' : scopeArg;
+  const description = args.flags.description || '<一句话写清：什么任务用它、什么情况不用>';
+  fs.mkdirSync(path.join(dir, 'agents'), {recursive: true});
+  const front = ['---', `name: ${name}`, 'description: >', `  ${description}`, `scope: ${scope}`];
+  if (isPrivate) front.push('metadata:', '  visibility: private');
+  front.push('---', '');
+  fs.writeFileSync(
+    path.join(dir, 'SKILL.md'),
+    `${front.join('\n')}
+# <中文显示名>
+
+## 什么时候用
+
+<什么任务用它；什么情况不该用它、该转给哪份技能或知识文档>
+
+## 怎么做
+
+<按判断依据写的可执行流程：先看什么、按什么判据分叉、什么情况停手问人>
+
+## 边界与安全
+
+<不可逆操作、删除、凭据、对外承诺等红线；例外出口写在红线旁边>
+
+## 验证
+
+<做完怎么确认成了：跑什么命令、看什么产物>
+`,
+    'utf8',
+  );
+  fs.writeFileSync(
+    path.join(dir, 'agents', 'openai.yaml'),
+    `interface:
+  display_name: "<中文显示名>"
+  short_description: "<一句话中文简介：做什么、什么时候用>"
+  default_prompt: "使用 $${name} <把这次要做的事和范围说清楚>"
+`,
+    'utf8',
+  );
+  if (isPrivate) {
+    const gi = path.join(ROOT, '.gitignore');
+    const want = `skills/${name}/`;
+    const lines = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8').split(/\r?\n/).map(l => l.trim()) : [];
+    if (!lines.includes(want)) {
+      let text = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
+      if (text && !text.endsWith('\n')) text += '\n';
+      if (!/##\s*私有技能/.test(text)) text += '\n## 私有技能（本机专有，不进共享仓库）\n';
+      fs.appendFileSync(gi, `${want}\n`, 'utf8');
+    }
+  }
+  console.log(`已新建 skills/${name}（${isPrivate ? 'private = personal + visibility: private + .gitignore 排除' : scope}）`);
+  if (isPrivate) console.log('  提示：手写转私有或从公开转私有时，还要 git rm --cached -r 取消跟踪（.gitignore 对已跟踪文件无效），守卫会检查');
+  console.log('下一步：');
+  console.log(`  1. 写正文：把 SKILL.md 与 skills/${name}/agents/openai.yaml 里的 <占位符> 换成真实内容`);
+  console.log('  2. 挂载到各 AI 工具：node tools/skill-ctl.mjs link --apply（不建链的话，下次会话里看不到这个技能）');
+  console.log('  3. 终验：node tools/skill-ctl.mjs verify');
+  return runGenReadme();
+}
+
+function printAudit(rows, withList, json) {
+  const counts = {universal: 0, work: 0, personal: 0, private: 0};
+  for (const r of rows) counts[r.category]++;
+  const problems = rows.flatMap(r => r.problems.map(p => `${r.name}：${p}`));
+  if (json) {
+    console.log(JSON.stringify({total: rows.length, counts, problems, rows}, null, 2));
+    return problems.length ? 1 : 0;
+  }
+  console.log(`共 ${rows.length} 个技能：通用 ${counts.universal} / 工作项目 ${counts.work} / 本机适配 ${counts.personal} / 本机私有 ${counts.private}`);
+  if (problems.length) {
+    console.log(`\n分类不一致 ${problems.length} 处：`);
+    for (const p of problems) console.log(`  ✗ ${p}`);
+  } else console.log('✓ 分类与标记全部一致');
+  if (withList) {
+    console.log('');
+    for (const [i, r] of rows.entries()) console.log(`  ${String(i + 1).padStart(3)}. ${r.name}  [${CATEGORY_LABEL[r.category]}${r.problems.length ? ' ⚠' : ''}]`);
+  }
+  return problems.length ? 1 : 0;
+}
+
+function cmdClassify(args, home) {
+  const only = args.positional[0];
+  const rows = auditRows(home);
+  if (!only) return printAudit(rows, Boolean(args.flags.list), Boolean(args.flags.json));
+  if (!NAME_RE.test(only)) return usage(`技能名不合规：${only}`);
+  const row = rows.find(r => r.name === only);
+  if (!row) {
+    warn(`没有这个技能：skills/${only}/SKILL.md`);
+    return 1;
+  }
+  console.log(`${row.name} → ${row.category}（${CATEGORY_LABEL[row.category]}）`);
+  for (const r of row.reasons) console.log(`  依据：${r}`);
+  for (const p of row.problems) console.log(`  ✗ ${p}`);
+  if (!row.problems.length) console.log('  ✓ 判定与标记一致');
+  return row.problems.length ? 1 : 0;
+}
+
+/**
+ * 绑定锁：家目录若已绑定另一个真源仓库，拒绝 --apply。
+ * 场景是「在临时测试仓库里跑 link --apply 却漏传 --home」——没有这道锁，它会静默把宿主家目录的
+ * 入口改绑到临时目录，而磁盘上不会有任何提示。显式 --force-rebind 才能切换绑定。
+ */
+function checkHomeBinding(home, {forceRebind}) {
+  const bound = boundRepoOf(home);
+  if (!bound || samePath(bound, ROOT)) return null;
+  if (forceRebind) {
+    console.log(`! 目标家目录 ${home} 原本绑定 ${bound}，已按 --force-rebind 改绑到 ${ROOT}`);
+    return null;
+  }
+  return `目标家目录 ${home} 当前已绑定另一真源仓库（${bound}），与当前仓库（${ROOT}）不一致；若确需切换绑定请加 --force-rebind（测试隔离请传 --home <dir>）`;
+}
+
+function cmdLink(args, home) {
+  const plan = planLinks(home, args.flags.tools);
+  console.log(printPlan(plan));
+  if (!args.flags.apply) {
+    console.log('\n预览完成（没有改动任何文件）。真正落盘加 --apply；被替换的实体文件/目录会先改名为 .bak-<时间戳>。');
+    const bindProblem = checkHomeBinding(home, {forceRebind: false});
+    if (bindProblem) console.log(`\n注意：${bindProblem}\n（当前只是预览，没有改动；--apply 会被拒绝）`);
+    return 0;
+  }
+  const bindProblem = checkHomeBinding(home, {forceRebind: Boolean(args.flags['force-rebind'])});
+  if (bindProblem) {
+    warn(`✗ 拒绝执行：${bindProblem}`);
+    return 1;
+  }
+  const r = applyPlan(plan);
+  console.log('');
+  if (r.backups.length) {
+    console.log(`已备份 ${r.backups.length} 项（只改名不删除，原内容完整保留）：`);
+    for (const b of r.backups) console.log(`  ${rel2home(home, b)}`);
+  }
+  console.log(`已处理 ${r.done.length} 项${r.failed.length ? `，失败 ${r.failed.length} 项` : ''}`);
+  for (const d of r.done) console.log(`  ✓ ${d}`);
+  for (const f of r.failed) console.log(`  ✗ ${f}`);
+  for (const n of r.notes) console.log(`  · ${n}`);
+  if (r.failed.length) return 1;
+  const check = checkLinks(home, args.flags.tools);
+  if (!check.ok) {
+    console.log('\n链接复核未通过：');
+    for (const p of check.problems) console.log(`  ✗ ${p}`);
+    return 1;
+  }
+  console.log('链接复核通过：所有入口与技能都指向仓库唯一真源。');
+  return 0;
+}
+
+function cmdStatus(args, home) {
+  const plan = planLinks(home, args.flags.tools);
+  const rows = auditRows(home);
+  const counts = {};
+  for (const s of plan.skills) counts[s.action] = (counts[s.action] || 0) + 1;
+  console.log(`仓库：${ROOT}`);
+  console.log(`家目录：${home}（角色：${plan.role || '未设置'}）`);
+  console.log(`技能：${rows.length} 个；链接：${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' / ') || '无'}`);
+  const pending = plan.prompts.filter(p => p.action !== 'ok');
+  const notLinked = plan.skills.filter(s => s.action !== 'ok' && s.action !== 'skip');
+  for (const p of pending) console.log(`  ✗ 提示词入口未就绪：${p.shown}`);
+  for (const s of notLinked) console.log(`  ✗ 技能链接未就绪：${s.shown}`);
+  for (const r of rows.filter(x => x.problems.length)) console.log(`  ✗ 分类不一致：${r.name}`);
+  return pending.length || notLinked.length || rows.some(r => r.problems.length) ? 1 : 0;
+}
+
+function cmdVerify(args, home) {
+  const results = [];
+  const run = (label, fn) => results.push({label, code: fn()});
+
+  run('目录生成', () => runGenReadme());
+  run('全量守卫', () => {
+    const file = path.join(TOOLS, 'check-all.mjs');
+    if (!fs.existsSync(file)) {
+      warn('✗ 缺少 tools/check-all.mjs');
+      return 1;
+    }
+    const r = spawnSync(process.execPath, [file], {cwd: ROOT, encoding: 'utf8'});
+    process.stdout.write(r.stdout || '');
+    if (r.stderr) process.stderr.write(r.stderr);
+    return r.status == null ? 1 : r.status;
+  });
+
+  // 链接校验的纳入条件（任一成立即检查）：
+  //   1. 显式 --check-links；
+  //   2. 家目录已绑定当前仓库 —— 此时「应装的技能没建链」必须拦下，否则新建的技能下次会话里看不见；
+  //   3. 本机已进入建链状态（至少一个入口/技能已是正确链接）。
+  // 尚未建链且从未绑定的家目录只提示，不报错：那是「还没开始接入」，不是「接入坏了」。
+  const plan = planLinks(home, args.flags.tools);
+  const bound = boundRepoOf(home);
+  const boundHere = Boolean(bound && samePath(bound, ROOT));
+  const linked = plan.prompts.some(p => p.action === 'ok') || plan.skills.some(s => s.action === 'ok');
+  const bindElsewhere = Boolean(bound && !boundHere);
+  if (bindElsewhere && (args.flags['check-links'] || linked)) {
+    console.log(`✗ 链接状态：家目录 ${home} 绑定的是另一个仓库（${bound}），当前仓库 ${ROOT} 不是它的真源；不检查本仓库的链接`);
+    results.push({label: '链接状态', code: 1});
+  } else if (args.flags['check-links'] || boundHere || linked) {
+    run('链接状态', () => {
+      const c = checkLinks(home, args.flags.tools);
+      if (c.ok) {
+        console.log(`✓ 链接状态：入口与 ${plan.skills.filter(s => s.action !== 'skip').length} 项技能链接全部指向仓库`);
+        return 0;
+      }
+      for (const p of c.problems) console.log(`  ✗ ${p}`);
+      if (c.problems.length) console.log('  → 修复：node tools/skill-ctl.mjs link --apply（预览可去掉 --apply）');
+      return 1;
+    });
+  } else {
+    console.log('· 家目录尚未绑定本仓库，跳过链接校验（跑 link --apply 后自动纳入；也可加 --check-links 强制检查）');
+  }
+
+  const failed = results.filter(r => r.code !== 0);
+  console.log('');
+  if (failed.length) {
+    console.log(`VERIFY: FAIL（未通过：${failed.map(f => f.label).join('、')}）`);
+    return 1;
+  }
+  console.log('VERIFY: PASS');
+  return 0;
+}
+
+function main() {
+  const [cmd, ...rest] = process.argv.slice(2);
+  if (!cmd || ['--help', '-h', 'help'].includes(cmd)) return usage();
+  if (cmd === 'bundle') {
+    const r = spawnSync(process.execPath, [path.join(TOOLS, 'pack-framework.mjs'), ...rest], {cwd: ROOT, stdio: 'inherit'});
+    return r.status ?? 1;
+  }
+  let args;
+  let home;
+  try {
+    args = parseArgs(rest);
+    home = resolveHome(args.flags);
+  } catch (e) {
+    return usage(e.message);
+  }
+  switch (cmd) {
+    case 'new':
+      return cmdNew(args);
+    case 'classify':
+      return cmdClassify(args, home);
+    case 'audit':
+      return printAudit(auditRows(home), Boolean(args.flags.list), Boolean(args.flags.json));
+    case 'link':
+      return cmdLink(args, home);
+    case 'status':
+      return cmdStatus(args, home);
+    case 'verify':
+      return cmdVerify(args, home);
+    default:
+      return usage(`未知子命令：${cmd}`);
+  }
+}
+
+process.exitCode = main();

@@ -15,6 +15,7 @@ scope: universal
    首次在 DSH 宿主挂载完成后，主动检查插件就绪：用 `list_subagent_models` 核对原生子代理插件的模型选择授权池，并按需对照 `dsh/plugins.manifest.json` 安装自定义插件。
 3. 在 git 外创建 `~/.agents/config/local.json`，填写此设备所需的本机路径、环境与身份配置。凭据只放 `~/.agents/config/` 或 `~/.agents/local/`，不得复制进仓库。
 4. 本地私有项目技能物理存放在 `~/.agents/local/skills-private/`，并通过 `paths.container-external` 登记；公司内网及具体项目运维技能保留在公司内网或本地外置目录，同样登记到 `paths.container-external`。这类目录本机可用，但不纳入仓库同步。
+   私有技能与私有文档（`~/.agents/local/knowledge-private/`）跨同阵营设备可用 `node tools/private-bundle.mjs export/import` 打包手动同步，包内含 SHA-256 校验；导出可用 `--include-devices` 带入非密钥 `devices.local.json`，导入后运行 `node scripts/hub-maintenance.mjs mount` 对账挂链。
 5. 如需单独复核，运行 `node tools/skill-governance.mjs verify`，确认入口、内容与本机配置符合治理边界（`mount` 与 `pre-push` 也会执行）。
 
 ## 日常推拉闭环
@@ -47,6 +48,7 @@ git push
 - 不入仓：任何密钥或凭据、个人身份信息、私人项目资料、公司内网拓扑/IP、公司内网或具体项目运维内容。
 - 私人及公司专属技能通过物理外置目录隔离，并以 `paths.container-external` 挂载；不要复制到仓库后依靠标签或忽略规则假装隔离。
 - 单机取值保存在 `~/.agents/config/local.json` 与 `~/.agents/local/`，这些位置永不纳入 Git。
+- 私有包不入共享仓、不传公开渠道；导入默认跳过已存在的内容，确认覆盖才用 `--force`（旧内容先备份）。包内不包含凭据、密钥、配置 secrets、`.DS_Store` 或备份文件。
 
 ## 相关
 

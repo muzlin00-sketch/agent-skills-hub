@@ -19,27 +19,28 @@
       "id": "video.spec.seedance-multishot",
       "domain": "video",
       "kind": "spec",
-      "title": "Seedance 2.5 即梦官方：30 秒一条多镜头与参考素材纪律",
+      "title": "Seedance 与全能参考：多镜头素材组织与中文导演提示词",
       "path": "knowledge/知识库/内容制作类/Seedance即梦-多镜头与参考素材.md",
       "scope": "shared",
       "owner": "local",
       "status": "active",
       "authority": "implementation",
-      "updated": "2026-11-19",
+      "updated": "2026-12-16",
       "tags": [
         "Seedance",
         "即梦",
         "多镜头",
-        "参考素材",
-        "上限"
+        "全能参考",
+        "导演提示词"
       ],
       "supersedes": null,
       "related_skills": [
+        "storyboard-to-video-prep",
         "video-gen-agent"
       ],
       "source": "local",
       "category": "内容制作类",
-      "summary": "即梦官方 Seedance 2.5 一条生成 25-30 秒多镜头的参考素材摆法与提示词纪律，含时长与参考图张数上限；与 H3 六段式模板是两套做法，不要混用。",
+      "summary": "以 Seedance 系列为代表的全能多模态参考（Omni-Reference）长叙事模型实操思路：按正交职责配齐多角色/道具/场景/关键帧与白模素材（不人为卡死个位数上限）、首尾帧走独立接口、以精确专业的中文导演自然语言写透「开篇全局总控 + 逐镜构图/画面内容/连续变化/运镜」两层内容。具体型号上限转《视频模型能力目录》与通道实时目录。",
       "role": "reference"
     },
     {
@@ -52,7 +53,7 @@
       "owner": "blender-mcp",
       "status": "active",
       "authority": "canonical",
-      "updated": "2026-09-19",
+      "updated": "2026-12-03",
       "tags": [
         "3D",
         "Blender",
@@ -76,13 +77,13 @@
       "id": "3d.spec.blender-mcp-tools",
       "domain": "3d",
       "kind": "spec",
-      "title": "Blender MCP 工具清单（31 个工具的实测必填/可选参数，按用途分组）",
+      "title": "Blender MCP 工具清单（12 个工具的必填/可选参数，按用途分组）",
       "path": "knowledge/知识库/内容制作类/Blender-MCP工具清单.md",
       "scope": "skill",
       "owner": "blender-mcp",
       "status": "active",
       "authority": "implementation",
-      "updated": "2026-09-19",
+      "updated": "2026-12-03",
       "tags": [
         "Blender",
         "MCP",
@@ -95,7 +96,7 @@
       ],
       "source": "existing-skill",
       "category": "内容制作类",
-      "summary": "用于约束Blender MCP 工具清单相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。",
+      "summary": "按实盘 schema 列出 Blender MCP 12 个工具的参数、用途与开关前提；调用前核对工具面与协议版本。",
       "role": "reference"
     },
     {
@@ -108,7 +109,7 @@
       "owner": "blender-mcp",
       "status": "active",
       "authority": "implementation",
-      "updated": "2026-09-19",
+      "updated": "2026-12-03",
       "tags": [
         "Blender",
         "MCP",
@@ -122,7 +123,7 @@
       ],
       "source": "existing-skill",
       "category": "内容制作类",
-      "summary": "用于记录Blender MCP 避坑清单中的具体案例、实测经验和问题处理结果；遇到类似情况或需要复盘时阅读。",
+      "summary": "Blender MCP 的排障与风险清单：连接、Python 执行、场景、超时、版本升级与安全边界，按证据等级标注；出错或升级前阅读。",
       "role": "reference"
     },
     {
@@ -187,7 +188,7 @@
       "owner": "local",
       "status": "active",
       "authority": "implementation",
-      "updated": "2026-12-16",
+      "updated": "2026-12-03",
       "tags": [
         "内容制作类"
       ],
@@ -196,7 +197,7 @@
         "skill-authoring"
       ],
       "source": "session",
-      "summary": "用于记录Blender MCP 详细操作指南的完整操作步骤、检查点和历史上下文；需要复现或追溯该技能时阅读，本文是当前在用的详细操作手册。",
+      "summary": "Blender MCP 的本机环境、建模流程、工具选择、提示词、能力边界、避坑与升级自检；动手前阅读，按当前版本执行。",
       "role": "reference"
     },
     {
@@ -259,16 +260,20 @@
       "owner": "local",
       "status": "active",
       "authority": "implementation",
-      "updated": "2026-12-16",
+      "updated": "2026-12-09",
       "tags": [
-        "内容制作类"
+        "内容制作类",
+        "Nano Banana",
+        "比例控制",
+        "透明背景",
+        "8K"
       ],
       "supersedes": null,
       "related_skills": [
         "skill-authoring"
       ],
       "source": "session",
-      "summary": "图片生成代理的调用手册：参数速查、模型选择（按实时目录读、型号只作当期示例）、密钥与 Base URL 解析、异步任务轮询与续查、结果下载与扩展名处理、比例/档位实测、评审走原生 subagent（按插件授权池选模型）、常见问题与清理卫生。",
+      "summary": "图片生成代理的调用手册：参数速查、模型选择（按实时目录读）、密钥与 Base URL 解析、异步任务轮询与续查、结果下载与扩展名处理、比例/档位实测、常见问题与清理卫生；含 Nano Banana 世代映射入口、各通道自动比例与透明背景/8K 实测口径、pro-stable 稳定版说明。",
       "role": "reference"
     },
     {
@@ -587,16 +592,22 @@
       "id": "image.spec.model-selection",
       "domain": "image",
       "kind": "spec",
-      "title": "生图模型选型与社区弱项（2026-08 快照；型号以实时目录为准）",
+      "title": "生图模型选型：Nano Banana 产品世代 ↔ API ID 映射与社区实测定位",
       "path": "knowledge/知识库/内容制作类/生图模型选型.md",
       "scope": "skill",
       "owner": "image-agent",
       "status": "active",
       "authority": "implementation",
-      "updated": "2026-12-16",
+      "updated": "2026-12-09",
       "tags": [
+        "Nano Banana",
+        "NanoBanana",
+        "API映射",
         "模型选型",
-        "生图"
+        "生图",
+        "预览渠道",
+        "透明背景",
+        "8K"
       ],
       "supersedes": null,
       "related_skills": [
@@ -605,7 +616,7 @@
       ],
       "source": "existing-skill",
       "category": "内容制作类",
-      "summary": "生图模型的社区实测定位与弱项（以 2026-08 当期 4 个主力型号为例）、档位与像素映射、来源清单；型号与默认一律以 image_call.mjs --list-models 的实时目录与当期授权为准，本文只留选型判据与历史快照。",
+      "summary": "Google 官方 Nano Banana 产品世代与 API 模型 ID 的权威映射（NB1/NB2/NB2 Lite/NB2.1/NB Pro/NB3，含 GRS ID、各代档位与参考图上限、`-preview` 与正式版独立计费、各通道自动比例判据、12AI 异步接口实测的 8K 档与 transparent 背景），以及 gpt-image-2/-vip、nano-banana 系的社区实测定位与弱项；型号以实时 --list-models 为准，本文只留映射、选型判据与历史快照。",
       "role": "reference"
     },
     {
@@ -672,13 +683,13 @@
       "id": "video.spec.prompt-template",
       "domain": "video",
       "kind": "spec",
-      "title": "视频提示词写法（按镜头/段落撰写 / H3 三核心字段通道格式 / [Shot N] 分段 / 镜头运动）",
+      "title": "视频提示词写法（H3 专属通道协议与导演级两层内容落位）",
       "path": "knowledge/知识库/内容制作类/视频提示词模板.md",
       "scope": "skill",
       "owner": "video-gen-agent",
       "status": "active",
       "authority": "implementation",
-      "updated": "2026-12-01",
+      "updated": "2026-12-16",
       "tags": [
         "提示词",
         "分段",
@@ -689,11 +700,12 @@
       ],
       "supersedes": null,
       "related_skills": [
+        "storyboard-to-video-prep",
         "video-gen-agent"
       ],
       "source": "existing-skill",
       "category": "内容制作类",
-      "summary": "视频提示词写法：按镜头/段落写清主体、动作、运镜、节奏与约束，再按 H3 三核心字段（通道格式）落位，模板只作信息清单；含首行对齐指令、[Shot N] 分段与切镜、镜头运动=类型+幅度+速度、说话人/对白/画面文字与参考职责写法。",
+      "summary": "MiniMax H3 底层通道协议与导演级两层内容（全局总控 + 逐镜构图/内容/连续变化/运镜）落位说明，含事件概要反例对照、首行对齐指令、三核心字段、[Shot N] 分段切镜、运镜语法与参考职责边界；现代全能参考模型默认直接用中文自然导演语言撰写（见 Seedance即梦-多镜头与参考素材.md），不硬套本页英文协议。",
       "role": "reference"
     },
     {
@@ -1025,7 +1037,7 @@
       "owner": "local",
       "status": "active",
       "authority": "canonical",
-      "updated": "2026-12-16",
+      "updated": "2026-12-15",
       "tags": [
         "工具链",
         "配置",
@@ -1039,7 +1051,7 @@
         "video-gen-agent"
       ],
       "source": "session",
-      "summary": "键名统一登记在仓库 config/registry.json，本机取值写 ~/.agents/config/local.json（旧 tool-paths.json 只读回退）；取值顺序为 override→环境变量→兼容别名→本机配置→注册表默认→兜底，Node/Python/PowerShell 三端读取库同口径，模板由注册表派生。",
+      "summary": "键名统一登记在仓库 config/registry.json，本机取值写 ~/.agents/config/local.json（旧 tool-paths.json 只读回退）；取值顺序为 override→环境变量→兼容别名→本机配置→注册表默认→兜底，Node/Python/PowerShell 三端读取库同口径，模板由注册表派生；统一凭据仓 vault 的 id 命名空间与解析顺序（显式参数 > 环境变量 > 统一 vault > runtime.env-file > 工作副本兜底）见「统一凭据仓（vault）与解析口径」一节。",
       "role": "current"
     },
     {
@@ -1184,7 +1196,7 @@
       "path": "knowledge/知识库/通用类/subagent-caller-详细操作.md",
       "scope": "skill",
       "owner": "local",
-      "status": "active",
+      "status": "archived",
       "authority": "implementation",
       "updated": "2026-12-16",
       "tags": [
@@ -1195,7 +1207,7 @@
         "subagent-dispatch"
       ],
       "source": "session",
-      "summary": "外部 API 技能子代理（subagent-caller / sub_call.mjs / sub_job.mjs）的历史操作手册，2026-12-16 已退役；仅作追溯，不再作为当前操作入口。现行子代理见 subagent-dispatch。",
+      "summary": "已退役的外部 API 子代理方案，作为未来无原生子代理宿主时的可选备选架构与参数参考；现行委派由 subagent-dispatch 承担。",
       "role": "history"
     },
     {
@@ -1723,6 +1735,259 @@
       "category": "内容制作类",
       "summary": "克隆音色的干声素材采集、处理与验收，以及配乐提示词写法与成品交付判据；解决不像本人、发音飘、情绪跑偏、成品带杂音。",
       "role": "reference"
+    },
+    {
+      "id": "shared.spec.upstream-model-pricing",
+      "domain": "shared",
+      "category": "通用类",
+      "kind": "spec",
+      "title": "上游中转平台模型与人民币计价规范",
+      "path": "knowledge/知识库/通用类/上游中转平台模型与人民币计价规范.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-08",
+      "tags": [
+        "12AI",
+        "GRS",
+        "人民币计价",
+        "tiered_expr",
+        "分组倍率",
+        "credits",
+        "探活"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "upstream-model-pricing",
+        "image-agent",
+        "video-gen-agent"
+      ],
+      "source": "2026-12-08 12AI /api/pricing + /api/status 与 GRS /v1/models + 官网价格页实测",
+      "summary": "核对 12AI 与 GRS 的真实模型型号、本账号分组开通情况与人民币单价时读：写明 New-API 的 tiered_expr / 按次 / model_ratio 三分支算价、模型级 group_ratio 与促销只乘一次、usd_exchange_rate 币种口径、GRS credits/20000 与价格页解析边界、探活 max_tokens>=16，并给出排障判据；数字每次现查，本文只固定算法。",
+      "role": "current"
+    },
+    {
+      "id": "image.spec.platform-entrypoints",
+      "domain": "image",
+      "category": "内容制作类",
+      "kind": "spec",
+      "title": "12AI 与 GRS 平台入口（官网 / 控制台 / API 基址 / 文档）",
+      "path": "knowledge/知识库/内容制作类/12AI与GRS平台入口.md",
+      "scope": "shared",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-07",
+      "tags": [
+        "12AI",
+        "GRS",
+        "grsai",
+        "平台入口",
+        "控制台",
+        "API基址",
+        "文档",
+        "New API",
+        "生图",
+        "视频",
+        "子代理"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "image-agent",
+        "video-gen-agent",
+        "keyshot-pipeline",
+        "upstream-model-pricing"
+      ],
+      "source": "2026-12-07 联网实测（网页入口可达）+ config/registry.json endpoints.*",
+      "summary": "查 12AI 与 GRS 的官网、控制台、API 基址与文档该去哪时读：分清「人访问的网页入口」与「脚本用的 API 基址」，写明两家平台各是什么、四类地址对照、GRS 需代理而 grsai.ai 不必、API 主机不能当网页打开，并把价格/模型开通等易变数据的真源指到 model_catalog 实时目录与控制台，不在本页复制价格表。",
+      "role": "current"
+    },
+    {
+      "id": "video.spec.model-catalog",
+      "domain": "video",
+      "kind": "spec",
+      "title": "视频模型能力目录：Seedance / MiniMax H3 / 可灵 Kling 的型号、规格、特长与官方入口",
+      "path": "knowledge/知识库/内容制作类/视频模型能力目录.md",
+      "scope": "shared",
+      "owner": "video-gen-agent",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-14",
+      "tags": [
+        "视频模型",
+        "模型能力",
+        "Seedance",
+        "MiniMax H3",
+        "可灵 Kling",
+        "模型目录",
+        "官方入口"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent",
+        "upstream-model-pricing"
+      ],
+      "source": "session",
+      "category": "内容制作类",
+      "summary": "选片前查「有没有这个型号、能出到什么规格、擅长什么」的能力登记表：登记 Seedance（火山方舟 5 个 API 型号）、MiniMax H3 系列（7 个现行型号 + Legacy 海螺）、可灵 Kling（8 个型号）的官方入口、分辨率/时长/位深/参考上限、官方披露的特长与已知边界，并给出新增厂商与型号的追加规则、登记模板与校验命令；只登记能力，不指定默认厂商，价格与开通状态转 upstream-model-pricing。",
+      "role": "reference"
+    },
+    {
+      "id": "video.spec.parameters",
+      "domain": "video",
+      "kind": "spec",
+      "title": "视频生成参数（本机采样基线 / Turbo LoRA / 加速链；云端通道协议与脚本参数）",
+      "path": "knowledge/知识库/内容制作类/视频生成参数.md",
+      "scope": "skill",
+      "owner": "video-gen-agent",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-14",
+      "tags": [
+        "视频参数",
+        "采样",
+        "加速",
+        "Turbo LoRA"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent"
+      ],
+      "source": "existing-skill",
+      "category": "内容制作类",
+      "summary": "本机通道采样参数与云端通道调用协议：分辨率战略、采样基线（res_multistep 21 点 / 20 步）、Turbo LoRA 档、加速链（cu130 决定性提速）、显存与量化、避坑、本机栈与 h3_call.mjs；第 10 节为 GRS/12AI 的通道协议、比例与素材传法、prompt 字符上限、seed 可控项、续查与实测耗时。型号规格转《视频模型能力目录》，通道顺位与在售状态转领域地图与 upstream-model-pricing。",
+      "role": "reference"
+    },
+    {
+      "id": "shared.spec.video-gen-agent-详细操作",
+      "domain": "production",
+      "category": "内容制作类",
+      "kind": "spec",
+      "title": "视频生成代理详细操作指南",
+      "path": "knowledge/知识库/内容制作类/video-gen-agent-详细操作.md",
+      "scope": "skill",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-12-14",
+      "tags": [
+        "内容制作类"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "skill-authoring"
+      ],
+      "source": "session",
+      "summary": "视频生成代理详细操作指南：选路（先按任务形态定模式与硬需求，再查能力目录与通道实时目录选型号）、通道职责与边界、中断续查、云端 GRS/12AI 协议与脚本参数、多镜头 PV 长段策略、动作迁移与长片拼接、本机部署与排障；型号规格统一转《视频模型能力目录》，在售与开通状态转 upstream-model-pricing。",
+      "role": "reference"
+    },
+    {
+      "id": "video.method.overview",
+      "domain": "video",
+      "kind": "method",
+      "title": "视频生成领域地图（通道顺位/模式/参数/提示词/放大/质检 的路由）",
+      "path": "knowledge/知识库/内容制作类/视频生成领域地图.md",
+      "scope": "shared",
+      "owner": "video-gen-agent",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-12-14",
+      "tags": [
+        "视频生成",
+        "领域地图",
+        "流程"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent",
+        "keyshot-pipeline",
+        "upstream-model-pricing"
+      ],
+      "source": "migrated",
+      "category": "内容制作类",
+      "summary": "视频生成领域地图：按「选模型 / 查能力 → 选通道 / 选模式 / 定采样 / 写提示词 / 放大超分 / 出片质检」分流到技能与文档，给出管线视角（关键镜头图 → 选模式 → 按镜头/段落写提示词 → 采样 → 放大 → 抽帧质检 → 归档）与跨项目铁律（提示词按镜头写不套模板、一次只动一个变量、优先升级运行时、出片必抽帧质检）；通道选路为「云端优先 + 按任务能力需求与实时目录选型」，型号能力转《视频模型能力目录》，价格与开通状态转 upstream-model-pricing。",
+      "role": "navigation"
+    },
+    {
+      "id": "video.spec.sr-and-delivery",
+      "domain": "content",
+      "kind": "spec",
+      "title": "视频超分与成品归档：先原生拼接再超分（Topaz TVAI），验收通过的一律进 outputs.video 下的 AI成品",
+      "path": "knowledge/知识库/内容制作类/视频超分与成品归档.md",
+      "scope": "global",
+      "owner": "local",
+      "status": "active",
+      "authority": "canonical",
+      "updated": "2026-10-19",
+      "tags": [
+        "超分",
+        "Topaz",
+        "成品归档",
+        "交付",
+        "分辨率"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "video-gen-agent",
+        "continuous-production"
+      ],
+      "source": "session",
+      "category": "内容制作类",
+      "summary": "视频交付规范：拼接连原生分辨率后统一超分；Topaz TVAI 调用方法与三个坑；验收通过成品归档到 outputs.video 下的 AI成品 及命名规则。",
+      "role": "current"
+    },
+    {
+      "id": "ops.spec.windows-terminal-encoding",
+      "domain": "ops",
+      "category": "运维类",
+      "kind": "spec",
+      "title": "Windows 输出编码与终端",
+      "path": "knowledge/知识库/运维类/Windows输出编码与终端.md",
+      "scope": "local",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-23",
+      "tags": [
+        "windows",
+        "编码",
+        "终端",
+        "pwsh",
+        "UTF-8"
+      ],
+      "supersedes": null,
+      "related_skills": [],
+      "source": "开发主机侧沉淀，2026-11-23 拉回个人机统一登记",
+      "summary": "Windows 终端中文输出乱码的成因与规避（区域设置、代码页、pwsh 7 vs 5.1），以及跨平台终端差异；机器专属，不参与跨机同步。",
+      "role": "reference"
+    },
+    {
+      "id": "ops.spec.browser-stack",
+      "domain": "ops",
+      "category": "运维类",
+      "kind": "spec",
+      "title": "浏览器控制栈（Playwright MCP + agent-browser + chrome-devtools）",
+      "path": "knowledge/知识库/运维类/浏览器控制栈.md",
+      "scope": "local",
+      "owner": "local",
+      "status": "active",
+      "authority": "implementation",
+      "updated": "2026-11-08",
+      "tags": [
+        "浏览器",
+        "Playwright MCP",
+        "agent-browser",
+        "登录态",
+        "CDP"
+      ],
+      "supersedes": null,
+      "related_skills": [
+        "browser-control"
+      ],
+      "source": "session",
+      "summary": "本机浏览器栈三层分工（MCP 保交互 / agent-browser 保读取 / chrome-devtools 按需调试）：权威配置在 ~/.dsh/cordis.patch.yml、0.0.84 参数含义、同页面输出体积实测、登录态三种桥接与 profile 独占、热重启语义、CDP 端口不可用之坑、生态对照与升级回归清单。",
+      "role": "current"
     }
   ]
 }

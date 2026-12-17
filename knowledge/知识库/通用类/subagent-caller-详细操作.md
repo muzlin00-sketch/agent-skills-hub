@@ -1,7 +1,7 @@
 # subagent-caller 详细操作
 
-> 环境归属：private（自有平台，与任职无关）
-> **已退役（2026-12-16）**：外部 API 技能子代理（`subagent-caller`）连同 `tools/lib/sub_call.mjs`、`tools/sub_job.mjs` 已整体退役；本文是历史归档，仅作追溯，不再提供可执行入口。现行子代理入口见 [subagent-dispatch](../../../skills/subagent-dispatch/SKILL.md)。
+> **状态：已退役（2026-12-16 起统一由原生子代理 subagent-dispatch 承担），本文作为后续需要外部 API 直接调用时的可选备选架构与参数参考保留。**
+> 技能与脚本当前不随共享仓库部署；本文仅存方法设计，绝非现行调用入口。
 
 - 资料等级：`implementation`（实现版本资料）。
 - 来源：原 `skills/subagent-caller/SKILL.md`（技能已退役删除）。

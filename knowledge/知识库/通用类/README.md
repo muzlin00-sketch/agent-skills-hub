@@ -18,6 +18,7 @@
 | [记忆分层与资料边界](<记忆分层与资料边界.md>) | 用于约束记忆分层与资料边界相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。 | `记忆分层与资料边界.md` | canonical / active · 2026-12-13 | `shared.spec.memory-layers` |
 | [技能编写与存放规范](<技能编写与存放规范.md>) | 用于约束技能编写与存放规范相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。 | `技能编写与存放规范.md` | canonical / active · 2026-12-13 | `shared.spec.skill-authoring` |
 | [子代理模型选型参考（DSH 原生子代理授权池）](<子代理模型动态选型.md>) | 面向 DSH 原生子代理授权池的模型选型参考：先查本会话授权池（list_subagent_models）再按任务职责（结构设计/技术判断/长文执笔、美学评议/创意构思/识图、常规查码与批量执行）选模型家族，给出家族偏好、实测取舍与跨家族审阅的判据；不写死型号，不构成池外调用能力。 | `子代理模型动态选型.md` | canonical / active · 2026-12-16 | `shared.impl.subagent-model-catalog` |
+| [上游中转平台模型与人民币计价规范](<上游中转平台模型与人民币计价规范.md>) | 核对 12AI 与 GRS 的真实模型型号、本账号分组开通情况与人民币单价时读：写明 New-API 的 tiered_expr / 按次 / model_ratio 三分支算价、模型级 group_ratio 与促销只乘一次、usd_exchange_rate 币种口径、GRS credits/20000 与价格页解析边界、探活 max_tokens>=16，并给出排障判据；数字每次现查，本文只固定算法。 | `上游中转平台模型与人民币计价规范.md` | canonical / active · 2026-12-08 | `shared.spec.upstream-model-pricing` |
 
 ## 详细参考：按任务读取
 
@@ -33,12 +34,6 @@
 | [持续生产沉淀详细操作指南](<continuous-production-详细操作.md>) | 用于记录持续生产沉淀详细操作指南的完整操作步骤、检查点和历史上下文；需要复现或追溯该技能时阅读，本文是当前在用的详细操作手册。 | `continuous-production-详细操作.md` | implementation / active · 2026-10-16 | `shared.spec.continuous-production-详细操作` |
 | [REA 逆向工具选型速查（未安装）](<REA逆向工具选型速查.md>) | REA（逆向一切）MCP 工具速查：仓库清单、为何不建议装 dsh-rea 薄封装、Ghidra/jadx 等前置依赖与本机现状、合理使用边界。当前未安装，需要逆向时先读此篇。 | `REA逆向工具选型速查.md` | canonical / active · 2026-10-21 | `shared.ref.rea-tooling` |
 
-## 历史归档：不能直接当作当前操作指令
-
-| 文档名 | 简述 / 何时读 | 位置（相对本目录） | 权威 / 状态 · 更新 | id |
-|---|---|---|---|---|
-| [外部子代理调用详细操作指南（已退役）](<subagent-caller-详细操作.md>) | 外部 API 技能子代理（subagent-caller / sub_call.mjs / sub_job.mjs）的历史操作手册，2026-12-16 已退役；仅作追溯，不再作为当前操作入口。现行子代理见 subagent-dispatch。 | `subagent-caller-详细操作.md` | implementation / active · 2026-12-16 | `shared.spec.subagent-caller-详细操作` |
-
 ## 过程记录：历史原文与决策依据，不作当前操作指令
 
 | 文档名 | 简述 / 何时读 | 位置（相对本目录） | 权威 / 状态 · 更新 | id |
@@ -47,3 +42,9 @@
 | [同类技能体检原文（2026-11-25，Gemini 4）](<同类技能体检-2026-11-25.md>) | 按「把 SOTA 模型当同事」的标尺体检 feature-review、image-agent、keyshot-pipeline 与出版级写文审阅标准的原文，指出固定维度评分卡、固定条数、无条件必写条款等填表化设计与改法方向。 | `同类技能体检-2026-11-25.md` | process / active · 2026-11-25 | `meta.log.skill-batch-review-2026-11-25` |
 | [设计类技能合并记录（2026-10-29）](<技能合并记录-2026-10-29.md>) | 记录设计类 9 个技能合并为 ui-design / ui-build 的依据、目录结构、不迁移 data 与 scripts 的原因及回滚方式；追溯 2026-10-29 技能整理决策时阅读，属历史过程记录。 | `技能合并记录-2026-10-29.md` | process / active · 2026-10-29 | `meta.log.skill-merge-20261029` |
 | [sub_call 工具链审查原文（2026-11-25，Gemini 4）](<sub_call工具链审查-2026-11-25.md>) | 对 subagent-caller、sub_call.mjs、writing-review、subagent-dispatch 的一次整体审查原文，给出技能正文、脚本参数与 profile 提示词三层的问题清单与改写示范。 | `sub_call工具链审查-2026-11-25.md` | process / active · 2026-11-25 | `meta.log.sub-call-review-2026-11-25` |
+
+## 已替代或归档条目（仅追溯）
+
+| 文档名 | 简述 / 何时读 | 旧位置 | 权威 / 状态 · 更新 | id |
+|---|---|---|---|---|
+| [外部子代理调用详细操作指南（已退役）](<subagent-caller-详细操作.md>) | 已退役的外部 API 子代理方案，作为未来无原生子代理宿主时的可选备选架构与参数参考；现行委派由 subagent-dispatch 承担。 | `subagent-caller-详细操作.md` | implementation / archived · 2026-12-16 | `shared.spec.subagent-caller-详细操作` |

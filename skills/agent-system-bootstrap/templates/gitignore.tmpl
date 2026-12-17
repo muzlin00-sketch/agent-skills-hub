@@ -1,0 +1,45 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.py[cod]
+
+# 系统与编辑器残留
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# 备份与临时文件：本仓库的备份一律就地改名为 *.bak-<时间戳>，
+# 它们属于本机留档，永不进版本库（守卫 tools/check-all.mjs 会拦住误入的备份）。
+*.bak
+*.bak-*
+*.tmp
+*.orig
+*~
+
+# 凭据与密钥（防呆：真正的凭据应该放在仓库外的 ~/.agents/config/，这里再加一道保险）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*_rsa
+id_rsa*
+credentials.json
+secrets.json
+
+# 本机私有配置：local.json 与本机名册只在这台机器上
+# （config/categories.json 与 config/governance.json 是随仓库走、团队一致的配置源，不在此列）
+config/local.json
+config/local.example.json
+
+# 私有技能隔离区（由 skill-ctl new --scope private 自动追加，追加在文件末尾）。
+# 含私人项目、域名、内部主机或凭据的技能整目录排除，不进共享仓库、不随推送同步出去。
+# 判据见 tools/skill-ctl.mjs 的 classifySkill 与 tools/check-all.mjs 的私有技能三要素检查。
+# 手工新增私有技能时在这里加一行：skills/<技能名>/

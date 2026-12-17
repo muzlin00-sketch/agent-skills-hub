@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI 体系自举"
+  short_description: "从零搭建唯一真源：把多工具的提示词、技能与经验整理成一套带自动守卫的可维护体系"
+  default_prompt: "使用 $agent-system-bootstrap 帮我盘点本机各 AI 工具的提示词与技能现状，给出改造方案并逐步落地：建仓库、迁移存量、安全建链、跑守卫终验。"

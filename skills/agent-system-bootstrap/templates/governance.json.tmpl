@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "note": "治理阈值的权威源，随仓库提交，团队一致。maxAgentsChars：AGENTS.md 总字符上限；maxRuleChars：单条规则上限。本机特例可写到 <家目录>/.agents/config/local.json 的同名 governance 段覆盖（不动仓库文件）。改完跑 node tools/skill-ctl.mjs verify。",
+  "governance": {
+    "maxAgentsChars": @@MAX_AGENTS_CHARS@@,
+    "maxRuleChars": 450
+  }
+}

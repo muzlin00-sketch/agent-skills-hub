@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/agent-assets-skills/config/registry.schema.json",
+  "title": "配置注册表",
+  "description": "环境变量与本机配置的统一注册表结构。仓库内唯一真相源：派生模板（config/env.example、config/local.example.json）与双语言读取内核（tools/lib/config.mjs、tools/lib/tool_paths.py）都从它出发，所以任何新增配置键都必须先在这里登记。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "domains", "keys"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1 },
+    "description": { "type": "string" },
+    "precedence": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "取值优先级的人读说明，与内核实现必须逐级一致。"
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "description"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*$" },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/key" }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "domain",
+        "env",
+        "envAliases",
+        "configAliases",
+        "type",
+        "enum",
+        "default",
+        "sensitive",
+        "platforms",
+        "scope",
+        "owners",
+        "description"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)+$",
+          "description": "点号配置键，第一段必须等于其所属域 id。"
+        },
+        "domain": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*$",
+          "description": "所属域 id，必须是顶层 domains 中的一项。"
+        },
+        "env": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "规范环境变量名；无对应环境变量时为 null。"
+        },
+        "envAliases": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+          "description": "兼容的旧环境变量名，优先级低于 env。"
+        },
+        "configAliases": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/key" },
+          "description": "本机配置文件里的旧键名（如 paths.profile），读取时等价于本键。"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["string", "path", "path[]", "url", "number", "integer", "boolean", "enum", "secret", "object", "string[]"]
+        },
+        "enum": {
+          "type": ["array", "null"],
+          "items": { "type": "string" },
+          "description": "type 为 enum 时的合法取值；其他类型为 null。"
+        },
+        "default": {
+          "description": "安全默认值（不得包含作者盘符、用户名、内网 IP 或密钥）；无默认值时严格为 null。"
+        },
+        "sensitive": {
+          "type": "boolean",
+          "description": "敏感项：list/输出一律打码，且禁止写进本机配置文件。"
+        },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "enum": ["windows", "macos", "linux"] }
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["universal", "work", "personal"]
+        },
+        "owners": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "消费该键的模块或技能（相对仓库根的路径）。"
+        },
+        "description": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "enum" } }, "required": ["type"] },
+          "then": { "properties": { "enum": { "type": "array", "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "secret" } }, "required": ["type"] },
+          "then": {
+            "properties": {
+              "sensitive": { "const": true },
+              "default": { "type": "null" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

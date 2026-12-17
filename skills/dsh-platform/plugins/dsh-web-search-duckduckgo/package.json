@@ -1,6 +1,6 @@
 {
   "name": "dsh-web-search-duckduckgo",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "DSH 联网搜索扩展：基于 DuckDuckGo Lite 提供免密钥网页检索能力",
   "interface": {
     "displayName": "DuckDuckGo 免费联网搜索"

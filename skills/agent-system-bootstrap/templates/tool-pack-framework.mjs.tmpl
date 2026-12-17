@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+/** 从当前治理仓库打包纯框架；保留用户定制，导出前核对原始指纹。 */
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+const TOOLS = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(TOOLS, '..');
+const verifier = path.join(TOOLS, 'bootstrap-assets', 'scripts', 'package-release.mjs');
+// 从已验证的自举壳加载原打包器；用户定制根工具不会生效。
+const r = spawnSync(process.execPath, [verifier, ...process.argv.slice(2)], {
+  cwd: root,
+  env: {...process.env, AGENT_FRAMEWORK_REPO: root},
+  stdio: 'inherit',
+  windowsHide: true,
+});
+process.exitCode = r.status ?? 1;

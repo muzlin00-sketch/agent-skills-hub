@@ -2691,6 +2691,245 @@
         "macos",
         "linux"
       ]
+    },
+    {
+      "key": "endpoints.ai12.web-url",
+      "domain": "endpoints",
+      "env": "AI12_WEB_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://new.12ai.org/",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs"
+      ],
+      "description": "12AI 官网入口"
+    },
+    {
+      "key": "endpoints.ai12.console-url",
+      "domain": "endpoints",
+      "env": "AI12_CONSOLE_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://api.12ai.org/console",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs"
+      ],
+      "description": "12AI 控制台入口（New API 控制台：登录、API Key、额度、定价；根路径 https://api.12ai.org/ 打开也是控制台）"
+    },
+    {
+      "key": "endpoints.grs.web-url",
+      "domain": "endpoints",
+      "env": "GRS_WEB_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://grsai.com/zh",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs"
+      ],
+      "description": "GRS 官网入口（中文站；英文站 https://grsai.com/ ，镜像域名 https://grsai.ai/ 内容相同）"
+    },
+    {
+      "key": "endpoints.grs.mirror-web-url",
+      "domain": "endpoints",
+      "env": "GRS_MIRROR_WEB_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://grsai.ai",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs"
+      ],
+      "description": "GRS 镜像域名：与 grsai.com 内容一致、无需代理；官网不可达时公开价格页回退到此域名"
+    },
+    {
+      "key": "endpoints.grs.console-url",
+      "domain": "endpoints",
+      "env": "GRS_CONSOLE_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://grsai.com/zh/dashboard",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs"
+      ],
+      "description": "GRS 控制台入口（登录、API Key、额度、API 文档页；域名内链可能跳到 grsai.ai/）"
+    },
+    {
+      "key": "endpoints.tokenhub.base-url",
+      "domain": "endpoints",
+      "env": "TOKENHUB_BASE_URL",
+      "envAliases": [
+        "TENCENT_TOKENHUB_BASE_URL"
+      ],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://tokenhub.tencentmaas.com",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs",
+        "skills/hunyuan-3d"
+      ],
+      "description": "腾讯云大模型服务平台 TokenHub API 基址（国内站默认 https://tokenhub.tencentmaas.com；国际站可覆盖为 https://tokenhub-intl.tencentcloudmaas.com，两站密钥不可混用）"
+    },
+    {
+      "key": "endpoints.tokenhub.console-url",
+      "domain": "endpoints",
+      "env": "TOKENHUB_CONSOLE_URL",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "url",
+      "enum": null,
+      "default": "https://console.cloud.tencent.com/tokenhub/apikey",
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "tools/lib/platform.mjs",
+        "skills/hunyuan-3d"
+      ],
+      "description": "腾讯云 TokenHub API Key 管理控制台入口"
+    },
+    {
+      "key": "endpoints.tokenhub.3d-timeout-sec",
+      "domain": "endpoints",
+      "env": "TOKENHUB_3D_TIMEOUT_SEC",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "number",
+      "enum": null,
+      "default": 900,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/hunyuan-3d/scripts/hy3d_call.mjs"
+      ],
+      "description": "腾讯云 TokenHub 混元 3D 异步任务轮询总超时秒数"
+    },
+    {
+      "key": "outputs.model-3d",
+      "domain": "outputs",
+      "env": "HY3D_OUT_DIR",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "path",
+      "enum": null,
+      "default": null,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/hunyuan-3d"
+      ],
+      "description": "3D 生成模型产物默认下载目录（未设置时回退当前工作目录下的 ./artifacts/hy3d）"
+    },
+    {
+      "key": "outputs.model-3d-max-download-mb",
+      "domain": "outputs",
+      "env": "HY3D_MAX_DOWNLOAD_MB",
+      "envAliases": [],
+      "configAliases": [],
+      "type": "integer",
+      "enum": null,
+      "default": 300,
+      "sensitive": false,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "universal",
+      "owners": [
+        "skills/hunyuan-3d/scripts/hy3d_call.mjs"
+      ],
+      "description": "混元 3D 结果文件（glb / obj.zip / fbx / stl / usdz / 预览图）单个下载体积上限（MB）"
+    },
+    {
+      "key": "secrets.tokenhub.api-key",
+      "domain": "secrets",
+      "env": "TOKENHUB_API_KEY",
+      "envAliases": [
+        "TENCENT_TOKENHUB_API_KEY",
+        "HY3D_API_KEY"
+      ],
+      "configAliases": [],
+      "type": "secret",
+      "enum": null,
+      "default": null,
+      "sensitive": true,
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "scope": "personal",
+      "owners": [
+        "tools/lib/provider_keys.mjs",
+        "skills/hunyuan-3d"
+      ],
+      "description": "腾讯云 TokenHub API 密钥（供混元 Hy3D 3.6 等异步接口调用；只从环境变量、本机 DPAPI vault、专用 keyfile 或 runtime.env-file 读取，禁止写进本机配置或仓库）"
     }
   ]
 }
