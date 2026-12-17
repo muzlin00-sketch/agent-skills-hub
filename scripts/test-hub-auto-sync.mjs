@@ -15,7 +15,9 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN = path.join(ROOT, 'scripts', 'hub-auto-sync.mjs');
 const {isSupportedInterval, cronSchedule, unchangedCrontab, pathsFor} = await import(pathToFileURL(PLUGIN).href);
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-auto-sync-test-'));
+// GitHub Windows runner 的 TEMP 可能给 8.3 短路径（RUNNER~1）；先解析成真实长路径，
+// 让 marker（工具内部 realpath）与测试里的 main 路径比较一致。
+const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-auto-sync-test-')));
 const home = path.join(tmp, 'home');
 const bare = path.join(tmp, 'remote.git');
 const main = path.join(tmp, 'clone');
