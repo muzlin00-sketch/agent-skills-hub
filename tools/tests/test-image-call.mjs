@@ -12,11 +12,26 @@
  */
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCRIPT = path.join(ROOT, 'skills', 'image-agent', 'scripts', 'image_call.mjs');
+
+// 12AI GPT 系只在实时/缓存目录里出现，不在脚本静态白名单中。
+// 注入一份隔离的目录缓存，避免用例依赖本机缓存时效或外网。
+const fixtureDir = mkdtempSync(path.join(tmpdir(), 'image-call-test-'));
+const fixtureCache = path.join(fixtureDir, 'subagent-models.json');
+writeFileSync(fixtureCache, JSON.stringify({
+  version: 5,
+  fetchedAt: new Date().toISOString(),
+  ttlHours: 24,
+  models: [
+    { id: 'gpt-image-2.6-flare', provider: 'twelveai', kind: 'image' },
+  ],
+}));
 
 let pass = 0, fail = 0;
 const ok = (label, cond, detail = '') => {
@@ -65,6 +80,7 @@ function run(args) {
         GRS_BASE_URL: `http://127.0.0.1:${server.address().port}`,
         GRS_API_KEY: 'contract-test-key',
         GRS_TIMEOUT_SEC: '60',
+        SUBAGENT_MODEL_CACHE: fixtureCache,
       },
     });
     let stdout = '', stderr = '';
@@ -145,5 +161,6 @@ ok('非法 --background 不发起提交', submissions.length === before);
 ok('非法 --background 有可读错误', /--background 只支持 auto \/ transparent/.test(r.stderr), r.stderr.slice(0, 300));
 
 server.close();
+rmSync(fixtureDir, { recursive: true, force: true });
 console.log(`\n结果：${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

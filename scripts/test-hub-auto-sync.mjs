@@ -107,6 +107,9 @@ try {
   git(tmp, ['clone', '-q', bare, mountClone]);
   git(mountClone, ['pull', '-q', '--ff-only']);
   git(mountClone, ['config', 'core.hooksPath', '.githooks']);
+  git(mountClone, ['config', 'user.name', 'Autosync Test']);
+  git(mountClone, ['config', 'user.email', 'autosync@example.invalid']);
+  git(mountClone, ['config', 'commit.gpgsign', 'false']);
   const mounted = spawnSync(process.execPath, [path.join(mountClone, 'scripts', 'hub-maintenance.mjs'), 'mount', '--no-verify', '--quiet'], {cwd: mountClone, env: env(home), encoding: 'utf8', windowsHide: true});
   assert.equal(mounted.status, 0, mounted.stderr);
   for (const f of generated) fs.copyFileSync(path.join(mountClone, f), path.join(seed, f));

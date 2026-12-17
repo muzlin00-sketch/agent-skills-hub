@@ -158,6 +158,12 @@ function makeIsolatedEnv(label, extraEnv = {}) {
     delete env[k];
   }
 
+  if (process.platform === 'win32') {
+    // WindowsApps 分发的 Store 版 pwsh 在 USERPROFILE 被隔离改写后无法启动（EPERM）。
+    // 本用例只验证 DPAPI vault 本身，固定用系统自带的 Windows PowerShell 5.1。
+    env.AGENT_PWSH = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  }
+
   Object.assign(env, {
     HOME: home,
     USERPROFILE: home,
