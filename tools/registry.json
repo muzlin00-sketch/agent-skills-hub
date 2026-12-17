@@ -269,6 +269,26 @@
       "notes": "--json/--ascii/--quiet；读取系统、项目候选路径与端口信息，含 TCP 探测及系统子进程。探测失败可降级 unknown；设备映射仍以脚本 DATA 为真源，未运行或验证跨平台结果。"
     },
     {
+      "id": "hub-auto-sync",
+      "title": "上游仓库用户级定时快进同步",
+      "path": "scripts/hub-auto-sync.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "hub-maintenance",
+        "skill-sync"
+      ],
+      "mode": [
+        "network",
+        "write-local"
+      ],
+      "notes": "零第三方依赖。sync 限时 fetch、只在干净跟踪分支无本地领先时顺带钩子快进，不自动 push；结果写用户级状态与精简日志。install/uninstall 注册或卸载当前用户静默定时任务，支持 --interval/--dry-run/--json；Linux 和 Windows 实际系统任务未在本机运行。"
+    },
+    {
       "id": "image-call",
       "title": "图片生成与下载",
       "path": "skills/image-agent/scripts/image_call.mjs",
@@ -677,6 +697,12 @@
       "id": "test-config-core",
       "path": "tools/tests/test-config-core.mjs",
       "notes": "配置内核回归：注册表合法性、六级优先级、符号链接布局、旧配置回退只走 stderr、模板无漂移、CLI 契约、Node 与 Python 结果一致。"
+    },
+    {
+      "id": "test-hub-auto-sync",
+      "path": "scripts/test-hub-auto-sync.mjs",
+      "notes": "上游安全自动同步离线回归：隔离 bare 远端与 home 实测快进、最新、脏现场、本地领先和分叉、禁止 push；dry-run/status 不写文件或调用真实系统任务工具。",
+      "offline": true
     },
     {
       "id": "test-session-log",

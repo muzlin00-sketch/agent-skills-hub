@@ -13,11 +13,13 @@ scope: universal
 
 - 机械装配只走 [`scripts/hub-maintenance.mjs`](../../scripts/hub-maintenance.mjs) 的 `mount` / `reconcile` / `register-external`；判定规则仍归 `scripts/bootstrap-skills.mjs`、`scripts/link-agents.mjs`、`knowledge/tools/gen-readme.mjs`、`tools/gen-config-templates.mjs` 和 `tools/skill-governance.mjs`，本技能不另抄一份。
 - 内容怎么分类、怎么写、怎么归档、怎么校验，分别走 [skill-governance](../skill-governance/SKILL.md)、[skill-authoring](../skill-authoring/SKILL.md)、[knowledge-library](../knowledge-library/SKILL.md)；本技能只负责把它们的结果挂进体系并保持一致。
-- 不自动 `git add/commit/push`，不自动改写用户技能或知识正文；不创建仓库内日志、缓存或第二份清单，不引入需要常驻的进程。冲突（自定义 `core.hooksPath`、同名实体、链接指向别处）必须停下报告，不覆盖、不删除。
+- 维护脚本和定时同步都不自动 `git add/commit/push`，不自动改写用户技能或知识正文；不创建仓库内日志、缓存或第二份清单，不引入需要常驻的进程。冲突（自定义 `core.hooksPath`、同名实体、链接指向别处）必须停下报告，不覆盖、不删除。
 
 ## 推荐流程
 
-1. **新机器/新克隆/新工作树**：在仓库根运行 `node scripts/hub-maintenance.mjs mount`。它把本机 `core.hooksPath` 接到 `.githooks`（已有不同设置会拒绝覆盖），再执行完整对账与 `verify`。挂载后 `.githooks` 里的 `post-merge` / `post-checkout` / `post-rewrite` 会在拉取、切分支、变基后自动跑 `reconcile --quiet --no-verify`。
+1. **新机器/新克隆/新工作树**：在仓库根运行 `node scripts/hub-maintenance.mjs mount --with-autosync`（或先 `mount` 再运行 `node scripts/hub-auto-sync.mjs install`）。`mount` 把本机 `core.hooksPath` 接到 `.githooks`（已有不同设置会拒绝覆盖），执行完整对账与 `verify`；`--with-autosync [--interval <分钟>]` 在终验通过后一并注册用户级定时同步（默认每 60 分钟），不加时若未安装会给出提示。挂载后 `.githooks` 里的 `post-merge` / `post-checkout` / `post-rewrite` 会在拉取、切分支、变基后自动跑 `reconcile --quiet --no-verify`。
+   - **自动同步的安全边界**：`node scripts/hub-auto-sync.mjs sync` 仅在跟踪工作区完全干净、处于正常跟踪分支且 `ahead = 0`、`behind > 0` 时静默 `fetch` 并 `merge --ff-only @{u}`；不切换分支、不 stash、不覆盖用户脏现场。遇到锁/进行中的 Git 操作、未提交或未跟踪文件、detached HEAD、未配置上游、本地领先或分叉时原地跳过并记录原因；离线超时记 `network-error` 且不报致命错误。绝不自动 `push`、`rebase` 或 `reset`，快进时保留并执行挂载好的 `post-merge` 挂链对账。
+   - 状态、日志和平台任务包装放在 `~/.agents/local`（日志超过 500 行截留最近 200 行）。用 `node scripts/hub-auto-sync.mjs status [--json]` 查看，`uninstall [--dry-run]` 卸载；Windows 用 `wscript.exe` 隐藏窗口触发 VBS 包装，macOS 用用户 LaunchAgent，Linux 用用户 crontab 标记块。定时任务只跟随初次注册时的仓库与跟踪分支，需要长期自动化时保留同路径克隆。
    若当前宿主为 DSH，首次挂载后做插件就绪自查：调用 `list_subagent_models({})` 查看可用 provider，再对相关 provider 调用 `list_subagent_models({ provider })`，核对官方「子智能体」插件已开启模型选择且所需模型池齐备，能够支持 [subagent-dispatch](../subagent-dispatch/SKILL.md) 的四家族分工派发；未开启或缺模型时，提示用户到 DSH 设置页配置，Agent 不代改。另对照 `dsh/plugins.manifest.json` 核对常用自定义/第三方插件（如 `modsearch`）是否按需就绪；配置与安装见 [dsh-platform](../dsh-platform/SKILL.md) 和 [dsh/README.md](../../dsh/README.md)。
 2. **日常修改技能、知识、tools、AGENTS.md 或配置注册表后**：内容编辑按对应技能完成后，运行 `node scripts/hub-maintenance.mjs reconcile`。它顺序执行：
    - `scripts/link-agents.mjs apply`：全局提示词入口与工具技能视图；
@@ -39,4 +41,5 @@ scope: universal
   - `core.hooksPath 已设置...`：本机有自定义钩子，先合并再手动设为 `.githooks`，不要直接覆盖。
   - `同名条目已存在且不是链接` / `链接目标冲突`：外置技能目录被实体占用或链接指向别处，先人工确认归属并备份后再处理；不要用删除容器的方式“修复”。
   - `verify` 失败：按输出的具体检查项修源文件或本机配置；若是未跟踪的实体副本、旧链接或 README 漂移，重跑 `reconcile` 后仍失败再按脚本提示处理。
+  - 自动同步未更新：查 `node scripts/hub-auto-sync.mjs status` 的最近结果与原因；`skipped-dirty` 先人工保存/提交改动，`skipped-diverged` 人工检查并整合本地提交，`skipped-hooks` 重新 `mount`，`network-error` 检查网络和凭据。不要强推、删除锁或绕过脏现场检查。
   - 钩子未生效：在仓库根运行 `node scripts/hub-maintenance.mjs mount`，并确认 `git config --get core.hooksPath` 返回 `.githooks`；本命令不联网、不自动 `git pull`。

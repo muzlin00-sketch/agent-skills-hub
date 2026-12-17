@@ -22,6 +22,7 @@ const checks=[
  [process.execPath,['scripts/test-link-agents.mjs']],
  [process.execPath,['scripts/test-bootstrap.mjs']],
  [process.execPath,['scripts/test-hub-maintenance.mjs']],
+ [process.execPath,['scripts/test-hub-auto-sync.mjs']],
  // 布局判据与容器迁移的回归：曾漏在本清单外，导致「verify 全绿但实际 9 条失败」。
  [process.execPath,['scripts/test-regressions.mjs']],
   // 校验本机真实状态的检查放在最后，避免它们因为别人还没重跑脚本而挡住离线套件。

@@ -11,7 +11,7 @@ scope: universal
 ## 新设备接入
 
 1. 将公开 GitHub 经验仓克隆到该设备计划使用的资产目录。
-2. 在仓库根执行 `node scripts/hub-maintenance.mjs mount`：装配技能与全局提示词入口、把本机 `core.hooksPath` 接到 `.githooks`，并跑一次完整对账与验证。入口统一指向仓库真源。
+2. 在仓库根执行 `node scripts/hub-maintenance.mjs mount --with-autosync`（或先 `mount`，再运行 `node scripts/hub-auto-sync.mjs install`；可用 `--interval <分钟>` 调整间隔，默认每 60 分钟）：装配技能与全局提示词入口、把本机 `core.hooksPath` 接到 `.githooks`，跑一次完整对账与验证，并注册当前用户的静默定时同步。入口统一指向仓库真源。
    首次在 DSH 宿主挂载完成后，主动检查插件就绪：用 `list_subagent_models` 核对原生子代理插件的模型选择授权池，并按需对照 `dsh/plugins.manifest.json` 安装自定义插件。
 3. 在 git 外创建 `~/.agents/config/local.json`，填写此设备所需的本机路径、环境与身份配置。凭据只放 `~/.agents/config/` 或 `~/.agents/local/`，不得复制进仓库。
 4. 本地私有项目技能物理存放在 `~/.agents/local/skills-private/`，并通过 `paths.container-external` 登记；公司内网及具体项目运维技能保留在公司内网或本地外置目录，同样登记到 `paths.container-external`。这类目录本机可用，但不纳入仓库同步。
@@ -32,6 +32,8 @@ git push
 ```
 
 接入 `mount` 后，`git pull --rebase` 结束会由 `.githooks` 的 `post-merge` / `post-rewrite` 自动对账并把新技能挂到本机；若钩子未生效，在仓库根重新运行 `node scripts/hub-maintenance.mjs mount`。
+
+**定时自动同步**：`node scripts/hub-auto-sync.mjs sync [--quiet]` 只对有已配置上游的跟踪分支执行限时 `git fetch`，并且仅在工作区完全干净（无未提交改动、无未跟踪文件）、无 Git 锁或未完成操作、没有本地领先提交且远端有新提交时执行 `git merge --ff-only @{u}`。同步成功时保留已挂载的 `post-merge` 对账入口；脏现场、分叉/领先、无上游、锁忙、钩子未启用均原地跳过，离线或超时只记录 `network-error`。**绝不自动 push，绝不 stash/rebase/reset，绝不覆盖脏现场。** 状态和精简日志在 `~/.agents/local/hub-auto-sync.state.json` / `hub-auto-sync.log`；用 `node scripts/hub-auto-sync.mjs status [--json]` 检查，`uninstall [--dry-run]` 移除定时任务。其他设备的任务只在自己的 Home 下注册，需分别安装。
 
 推送前必须通过 `node tools/skill-governance.mjs verify`；该验证包含 `--private-guard` 隐私守卫。并复核敏感词、凭据、私人域名和内网地址，确认没有将本机或公司隔离信息纳入待提交差异。提交身份使用 GitHub noreply 邮箱。拉取先用 `git pull --rebase` 整合远端提交，检查冲突和最终差异，再按同一验证要求推送。
 

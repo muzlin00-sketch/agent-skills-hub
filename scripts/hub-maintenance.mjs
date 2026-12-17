@@ -13,7 +13,7 @@
  *   4. 外置技能归本机：paths.container-external 只做登记与校验，不把第三方技能复制进公开仓。
  *
  * 用法：
- *   node scripts/hub-maintenance.mjs mount [--quiet] [--no-verify]
+ *   node scripts/hub-maintenance.mjs mount [--with-autosync] [--interval <分钟>] [--quiet] [--no-verify]
  *   node scripts/hub-maintenance.mjs reconcile [--quiet] [--no-verify]
  *   node scripts/hub-maintenance.mjs register-external <name> --path <dir> [--quiet] [--no-verify]
  *   node scripts/hub-maintenance.mjs --help
@@ -43,8 +43,9 @@ const ROOT = path.resolve(realDir(HERE), '..');
 const HOOK_NAMES = ['pre-push', 'post-merge', 'post-checkout', 'post-rewrite'];
 
 const USAGE = `用法：
-  node scripts/hub-maintenance.mjs mount [--quiet] [--no-verify]
-      新机器/新克隆接入：把本机 core.hooksPath 接到 .githooks，再执行对账。
+  node scripts/hub-maintenance.mjs mount [--with-autosync] [--interval <分钟>] [--quiet] [--no-verify]
+      新机器/新克隆接入：把本机 core.hooksPath 接到 .githooks，再执行对账；
+      --with-autosync 同时注册用户级定时快进同步（默认每 60 分钟，绝不自动 push）。
   node scripts/hub-maintenance.mjs reconcile [--quiet] [--no-verify]
       自动对账：提示词入口、技能链接、README、配置模板、外置登记校验；
       默认最后运行 tools/skill-governance.mjs verify。--no-verify 供钩子与离线测试使用。
@@ -54,18 +55,26 @@ const USAGE = `用法：
   node scripts/hub-maintenance.mjs --help
 
 说明：
-  - 日常 git pull/rebase/checkout 后由 .githooks/post-* 自动调用 reconcile --quiet --no-verify。
+  - 日常 git pull/rebase/checkout 后由 .githooks/post-* 自动调用 reconcile --quiet --no-verify；
+    自动同步与故障诊断见 scripts/hub-auto-sync.mjs。
   - 本命令不修改技能/知识正文，不自动 git add/commit/push；内容治理走 skill-authoring / knowledge-library / skill-governance。
   - 仓库路径以本脚本所在仓库为准；本机配置缺失时由既有脚本报错，不猜路径、不写死盘符。`;
 
 function parseArgs(argv) {
-  const flags = {quiet: false, noVerify: false, path: null, help: false};
+  const flags = {quiet: false, noVerify: false, path: null, help: false, withAutosync: false, interval: null};
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--help' || a === '-h') { if (flags.help) return {error: '--help 重复出现'}; flags.help = true; }
     else if (a === '--quiet') { if (flags.quiet) return {error: '--quiet 重复出现'}; flags.quiet = true; }
     else if (a === '--no-verify') { if (flags.noVerify) return {error: '--no-verify 重复出现'}; flags.noVerify = true; }
+    else if (a === '--with-autosync') { if (flags.withAutosync) return {error: '--with-autosync 重复出现'}; flags.withAutosync = true; }
+    else if (a === '--interval' || a.startsWith('--interval=')) {
+      if (flags.interval !== null) return {error: '--interval 重复出现'};
+      const value = a === '--interval' ? argv[++i] : a.slice('--interval='.length);
+      if (!/^[1-9][0-9]*$/.test(value || '')) return {error: '--interval 需要正整数分钟'};
+      flags.interval = value;
+    }
     else if (a === '--path' || a.startsWith('--path=')) {
       if (flags.path !== null) return {error: '--path 重复出现'};
       const value = a === '--path' ? argv[++i] : a.slice('--path='.length);
@@ -255,9 +264,22 @@ function installHooks() {
 }
 
 function mount(flags) {
+  if (flags.withAutosync && flags.noVerify) throw new Error('mount --with-autosync 需要先完成完整终验，不能与 --no-verify 同用');
   installHooks();
   if (!flags.quiet) process.stdout.write('[hub-maintenance] ✓ git hooks 已接入 core.hooksPath=.githooks\n');
   reconcile(flags);
+  if (flags.withAutosync) {
+    runNode('scripts/hub-auto-sync.mjs', ['install', '--repo', ROOT, ...(flags.interval ? ['--interval', flags.interval] : [])], {quiet: flags.quiet});
+  } else if (!flags.quiet) {
+    const probe = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hub-auto-sync.mjs'), 'status', '--json'], {
+      cwd: ROOT, env: process.env, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024, windowsHide: true,
+    });
+    let synced = probe.status !== 0 || probe.error;
+    if (!synced) {
+      try { synced = JSON.parse(probe.stdout).installed === true; } catch { synced = true; }
+    }
+    if (!synced) process.stdout.write('提示：如需定时自动同步上游仓库，请运行 node scripts/hub-auto-sync.mjs install\n');
+  }
 }
 
 function registerExternal(name, sourceArg, flags) {
@@ -417,6 +439,10 @@ function main() {
   }
   if (flags.path !== null && command !== 'register-external') {
     process.stderr.write(`${NAME}: --path 只用于 register-external\n`);
+    return 1;
+  }
+  if ((flags.withAutosync || flags.interval !== null) && command !== 'mount') {
+    process.stderr.write(`${NAME}: --with-autosync / --interval 只用于 mount\n`);
     return 1;
   }
   if (command === 'register-external') {
