@@ -140,8 +140,7 @@ function isLinkTo(entry, target) {
     const b = fs.statSync(target, {bigint: true});
     if (a.ino !== 0n || b.ino !== 0n) return a.dev === b.dev && a.ino === b.ino;
     return path.resolve(fs.realpathSync(entry)).toLowerCase() === path.resolve(fs.realpathSync(target)).toLowerCase();
-  } catch (e) {
-    if (process.env.DEBUG_LINK) process.stdout.write(`[isLinkTo] error entry=${entry} target=${target} error=${e.code || e.message}\n`);
+  } catch {
     return false;
   }
 }

@@ -27,8 +27,3 @@ jobs:
 
       - name: Verify
         run: node tools/skill-governance.mjs verify
-
-      - name: Diagnose hub-maintenance regression failures
-        if: always()
-        continue-on-error: true
-        run: node scripts/test-hub-maintenance.mjs
