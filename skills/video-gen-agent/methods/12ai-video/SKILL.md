@@ -1,5 +1,5 @@
 ---
-name: twelveai-video-method
+name: 12ai-video
 description: 通过仓内 12AI 异步任务封装调用脚本允许的云端视频型号，并续查已提交任务。
 scope: work
 ---

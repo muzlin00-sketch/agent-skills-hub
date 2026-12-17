@@ -1,4 +1,4 @@
 interface:
   display_name: "分镜转视频参考与提示词"
   short_description: "有导演分镜、设定与成品参考图时，逐帧读镜、整理参考图并编写全能参考或首尾帧导演级提示词。"
-  default_prompt: "使用 $storyboard-to-video-prep 分析这段导演分镜并整理参考图与导演级提示词"
+  default_prompt: "使用 $storyboard-to-video 分析这段导演分镜并整理参考图与导演级提示词"

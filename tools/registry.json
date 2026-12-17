@@ -139,9 +139,9 @@
       ],
       "skills": [],
       "mode": [
-        "read-only"
+        "write-local"
       ],
-      "notes": "只读 DPAPI 凭据库的封装，供技能脚本按 id 取用；不含任何密钥数据。库为空时返回空串，不影响调用方回退。"
+      "notes": "本机 Windows DPAPI 凭据库读写封装：getCredential 读取、setCredential 写入/更新 vault.dpapi 与不含密钥值的本机 registry.json 元数据，供技能脚本按 id 取用；库代码不含任何密钥数据。库为空时读取返回空串，不影响调用方回退。"
     },
     {
       "id": "direct-tts-worker-legacy",
@@ -360,6 +360,25 @@
         "write-local"
       ],
       "notes": "拉取 12AI /api/pricing（唯一价格目录）与 GRS /v1/models，合并缓存到 ~/.agents/config/subagent-models.json（schema 2，TTL 7 天，SUBAGENT_MODEL_CACHE 可覆盖）；按名字词表判档位，并提供 review/vision/batch/premium/image 画像选型。仅缓存过期、无缓存或 --refresh-models 时联网；写本地缓存文件。"
+    },
+    {
+      "id": "model-evidence-refresh",
+      "title": "模型外部证据刷新（价格 / 榜单快照 / 社区候选）",
+      "path": "tools/model-evidence-refresh.mjs",
+      "runtime": "node",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "skills": [
+        "subagent-dispatch"
+      ],
+      "mode": [
+        "network",
+        "write-local"
+      ],
+      "notes": "零第三方依赖（Node 18+ 内置模块）。按需公开 GET 固定 allowlist：OpenRouter 公开模型列表（per-token 价格换算 USD/1M tokens）+ 5 个权威榜单/生态页面文本快照 + HN Algolia 近 90 天社区候选；输出到 --out（默认 ~/.agents/local/model-evidence/<YYYYMMDD-HHmmss>/，git 外）。只写本机缓存目录，不自动改选型口径，不带密钥，无付费/生成 API 调用；单源失败继续，全部源不可用才非零。"
     },
     {
       "id": "platform-lib",
@@ -763,6 +782,12 @@
       "id": "test-skill-classify",
       "path": "tools/tests/test-skill-classify.mjs",
       "notes": "技能三档分类判定与标记一致性守卫的回归；含信号优先于 scope 的变异保护。"
+    },
+    {
+      "id": "test-model-evidence-refresh",
+      "path": "tools/tests/test-model-evidence-refresh.mjs",
+      "notes": "模型外部证据刷新离线回归：价格换算（缺失/0/异常字符串）、OpenRouter 动态字段健壮性、HTML→文本抽取、possible-js-shell、原始 2MB/文本 60k 截断与 sha256、HN 查询/去重/排序、单源失败继续与全部失败非零、超时、重定向协议限制、非空 --out 拒绝；CLI --help/参数校验/绝对与相对与默认输出目录/只写临时目录/固定 allowlist/不泄露凭据；全部流量仅本机 loopback，不访问外网。",
+      "offline": true
     }
   ]
 }

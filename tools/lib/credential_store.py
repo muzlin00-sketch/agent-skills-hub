@@ -17,7 +17,19 @@ env semantics = expiry boundary: what event invalidates the credential, NOT wher
 import argparse,ctypes,json,os,sys,tempfile
 from pathlib import Path
 from ctypes import wintypes
-ROOT=Path(os.environ.get('AGENT_CREDENTIAL_HOME',str(Path.home()/'.agents/local/credentials')))
+try: from .tool_paths import get_config as _get_config,is_blank as _is_blank
+except ImportError:
+ try: from tool_paths import get_config as _get_config,is_blank as _is_blank
+ except ImportError:
+  sys.path.insert(0,str(Path(__file__).resolve().parent));from tool_paths import get_config as _get_config,is_blank as _is_blank
+def credential_root():
+ """与 credential_store.mjs 的 credentialRoot() 同源：配置内核按 AGENT_CREDENTIAL_HOME（环境变量）
+ → <agentsHome>/config/local.json 的 paths.credentials-home（含 AGENT_LOCAL_CONFIG / 旧配置回退）取值，
+ 缺失时回退 ~/.agents/local/credentials。相对路径按当前目录解析，不做 ~ 展开。"""
+ root=_get_config('paths.credentials-home',fallback=None)
+ if _is_blank(root): root=str(Path.home()/'.agents/local/credentials')
+ return Path(os.path.abspath(os.fspath(root)))
+ROOT=credential_root()
 ENVS=('local','private','company','cloud')
 ENV_SEMANTICS='expiry-boundary'
 # The same underlying credential may appear twice: a provider alias plus a DSH/DSH-runtime copy.
@@ -52,21 +64,21 @@ def crypt(data,decrypt=False):
  try:return ctypes.string_at(dest.data,dest.size)
  finally:ctypes.windll.kernel32.LocalFree(dest.data)
 def load():
- p=ROOT/'vault.dpapi'
+ p=credential_root()/'vault.dpapi'
  return json.loads(crypt(p.read_bytes(),True)) if p.exists() else {'version':1,'entries':{}}
 def registry_meta():
- p=ROOT/'registry.json'
+ p=credential_root()/'registry.json'
  try: meta=json.loads(p.read_text(encoding='utf-8'))
  except Exception: return {}
  return {e.get('id'):e for e in meta.get('entries',[]) if e.get('id')}
 def registry_envs(): return {i:e.get('env') for i,e in registry_meta().items()}
 def save(vault):
- ROOT.mkdir(parents=True,exist_ok=True)
+ root=credential_root();root.mkdir(parents=True,exist_ok=True)
  payload=crypt(json.dumps(vault,ensure_ascii=False).encode())
- fd,name=tempfile.mkstemp(dir=ROOT,suffix='.tmp')
+ fd,name=tempfile.mkstemp(dir=root,suffix='.tmp')
  try:
   with os.fdopen(fd,'wb') as f:f.write(payload)
-  os.replace(name,ROOT/'vault.dpapi')
+  os.replace(name,root/'vault.dpapi')
  finally:
   if Path(name).exists():Path(name).unlink()
  envs=registry_envs(); old=registry_meta(); entries=[]
@@ -76,7 +88,7 @@ def save(vault):
   if o.get('env') in ENVS: m['env']=o['env']
   if not m.get('purpose') and o.get('purpose'): m['purpose']=o['purpose']
   entries.append(m)
- (ROOT/'registry.json').write_text(json.dumps({'version':1,'entries':entries},ensure_ascii=False,indent=2),encoding='utf-8')
+ (root/'registry.json').write_text(json.dumps({'version':1,'entries':entries},ensure_ascii=False,indent=2),encoding='utf-8')
 def get_credential(identifier):return load()['entries'].get(identifier,{}).get('value','')
 def put(vault,identifier,value,source,purpose='',kind='secret'):
  if value is not None and str(value).strip():vault['entries'][identifier]={'value':str(value),'source':source,'purpose':purpose,'kind':kind}

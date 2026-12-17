@@ -2,7 +2,7 @@
 /**
  * 平台密钥解析（唯一真源）
  *
- * 供 sub_call.mjs 与 model_catalog.mjs 共用，避免两处各写一份解析顺序。
+ * 供凭据解析调用方与 model_catalog.mjs 共用，避免多处各写一份解析顺序。
  * 解析顺序（各平台一致）：环境变量 > 统一 vault > 用户目录专用 keyfile > runtime.env > config.toml
  */
 import { readFileSync } from 'fs';

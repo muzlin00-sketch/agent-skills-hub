@@ -7,7 +7,7 @@ scope: work
 
 # 混元 3D 生成技能子代理（TokenHub Hy3D 3.6）
 
-通过腾讯云大模型服务平台 TokenHub 调用混元 `hy-3d-3.6` 等**异步 3D 任务接口**（`POST /v1/api/3d/submit` 提交 → `POST /v1/api/3d/query` 轮询 → 下载模型与预览图），**不是** OpenAI `chat/completions` 对话模型，不走 `sub_call.mjs`。
+通过腾讯云大模型服务平台 TokenHub 调用混元 `hy-3d-3.6` 等**异步 3D 任务接口**（`POST /v1/api/3d/submit` 提交 → `POST /v1/api/3d/query` 轮询 → 下载模型与预览图），**不是** OpenAI `chat/completions` 对话模型，不走通用子代理调用通道。
 
 官方协议基准：`https://cloud.tencent.com/document/product/1823/141364/`（Hy3D 3.6 调用指南，2026-12-11 更新版）。
 

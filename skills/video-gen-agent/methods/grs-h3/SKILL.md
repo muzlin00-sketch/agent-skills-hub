@@ -1,5 +1,5 @@
 ---
-name: grs-h3-method
+name: grs-h3
 description: 通过仓内 GRS H3 异步封装生成视频，适用于当前 GRS 接口和脚本实际支持的型号及参考素材类型。
 scope: work
 ---

@@ -13,7 +13,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN = path.join(ROOT, 'scripts', 'hub-auto-sync.mjs');
-const {isSupportedInterval, cronSchedule, unchangedCrontab} = await import(pathToFileURL(PLUGIN).href);
+const {isSupportedInterval, cronSchedule, unchangedCrontab, pathsFor} = await import(pathToFileURL(PLUGIN).href);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-auto-sync-test-'));
 const home = path.join(tmp, 'home');
 const bare = path.join(tmp, 'remote.git');
@@ -316,34 +316,56 @@ try {
     assert.match(lines.at(-1), /\b(skipped-[a-z-]+|network-error|up-to-date|updated)\b/);
   });
   check('09 Windows 只规划 conhost --headless，不写 VBS，status 不指向旧包装', () => {
+    // 平台常量与 schtasks 都被替换/注入到 os.tmpdir() 的临时源码副本：只走假 schtasks，绝不调用系统任务工具。
+    const tool = patchedModule('win-tool', 'win32');
     const h = path.join(tmp, 'win-home');
-    const probe = spawnSync(process.execPath, ['--input-type=module', '-e', [
-      `import fs from 'node:fs';`,
-      `import path from 'node:path';`,
-      `import {spawnSync} from 'node:child_process';`,
-      `import os from 'node:os';`,
-      `const p = ${JSON.stringify(PLUGIN)};`,
-      `const src = fs.readFileSync(p, 'utf8').replace(/process\\.platform\\b/g, "'win32'");`,
-      `const winPlugin = path.join(path.dirname(p), 'hub-auto-sync-win-test.mjs');`,
-      `fs.writeFileSync(winPlugin, src);`,
-      `try {`,
-      `const r = spawnSync(${JSON.stringify(process.execPath)}, [winPlugin, '--repo', ${JSON.stringify(main)}, '--home', ${JSON.stringify(h)}, 'install', '--dry-run', '--interval', '23'], {env: process.env});`,
-      `const plan = JSON.parse(r.stdout);`,
-      `const q = await import(${JSON.stringify(pathToFileURL(PLUGIN).href)});`,
-      `const paths = q.pathsFor({repo: ${JSON.stringify(main)}, home: ${JSON.stringify(h)}}, 'win32');`,
-      `if (!plan.commands[0].includes('schtasks') || !plan.commands[0].includes('conhost.exe') || !plan.commands[0].includes('--headless') || /vbs|wscript/i.test(plan.commands.join(' '))) throw new Error(plan.commands[0]);`,
-      `const osHome = process.env.SystemRoot || process.env.windir || 'C:\\\\Windows';`,
-      `const st = spawnSync(${JSON.stringify(process.execPath)}, [winPlugin, 'status', '--json', '--home', ${JSON.stringify(h)}], {env: process.env});`,
-      `if (st.status !== 0 || JSON.parse(st.stdout).path !== null) throw new Error('status before install: ' + st.stderr);`,
-      `fs.mkdirSync(paths.base, {recursive: true});`,
-      `fs.writeFileSync(paths.legacyVbs, 'legacy');`,
-      `const un = spawnSync(${JSON.stringify(process.execPath)}, [winPlugin, '--home', ${JSON.stringify(h)}, 'uninstall'], {env: process.env});`,
-      `if (un.status !== 0 || fs.existsSync(paths.legacyVbs)) throw new Error(un.stderr || JSON.stringify({code: un.status, legacy: fs.existsSync(paths.legacyVbs)}));`,
-      `console.log(JSON.stringify({ dryRun: plan.dryRun, createdVbs: !fs.existsSync(paths.legacyVbs), pathBeforeInstall: JSON.parse(st.stdout).path }));`,
-      `} finally { fs.unlinkSync(winPlugin); }`,
-    ].join('\n')], {cwd: tmp, env: env(h), encoding: 'utf8', windowsHide: true});
-    assert.equal(probe.status, 0, probe.stderr);
-    assert.deepEqual(JSON.parse(probe.stdout.trim()), {dryRun: true, createdVbs: true, pathBeforeInstall: null});
+    const fakeStore = path.join(tmp, 'fake-schtasks.json');
+    const e = env(h, {FAKE_SCHTASKS_FILE: fakeStore});
+    const run = (...a) => spawnSync(process.execPath, [tool, ...a], {cwd: tmp, env: e, encoding: 'utf8', windowsHide: true});
+    const calls = () => JSON.parse(fs.readFileSync(fakeStore, 'utf8'));
+    const planRun = run('--repo', main, '--home', h, 'install', '--dry-run', '--interval', '23');
+    assert.equal(planRun.status, 0, planRun.stderr || planRun.stdout);
+    const plan = JSON.parse(planRun.stdout);
+    assert.equal(plan.dryRun, true);
+    assert.equal(plan.commands.length, 1, JSON.stringify(plan));
+    assert.match(plan.commands[0], /schtasks\.exe/);
+    assert.match(plan.commands[0], /conhost\.exe[^\n]*--headless/);
+    assert.equal(/vbs|wscript/i.test(plan.commands.join(' ')), false, plan.commands[0]);
+    assert.equal(fs.existsSync(h), false, '--dry-run 不写状态目录');
+    assert.equal(fs.existsSync(fakeStore), false, '--dry-run 不调用 schtasks');
+
+    const paths = pathsFor({repo: main, home: h}, 'win32');
+    const before = run('status', '--json', '--repo', main, '--home', h);
+    assert.equal(before.status, 0, before.stderr || before.stdout);
+    assert.equal(JSON.parse(before.stdout).path, null, '未安装时 status.path 为 null');
+    assert.ok(calls().queries > 0, 'status 经假 schtasks 查询');
+
+    fs.mkdirSync(paths.base, {recursive: true});
+    fs.writeFileSync(paths.legacyVbs, 'legacy');
+    const un = run('--home', h, 'uninstall');
+    assert.equal(un.status, 0, un.stderr || un.stdout);
+    assert.equal(JSON.parse(un.stdout).changed, true);
+    assert.equal(fs.existsSync(paths.legacyVbs), false, 'uninstall 只清理本工具旧 VBS');
+    assert.equal(calls().deletes.length, 0, '未安装时不得删除系统任务');
+
+    // 全程只在假 schtasks 里走安装/查询/卸载，证明命令可达且新安装器不产生任何 VBS 文件。
+    const inst = run('--repo', main, '--home', h, 'install', '--interval', '23');
+    assert.equal(inst.status, 0, inst.stderr || inst.stdout);
+    const created = calls();
+    assert.equal(created.creates.length, 1);
+    assert.match(created.creates[0].join(' '), /conhost\.exe[^\n]*--headless/);
+    assert.equal(/vbs|wscript/i.test(created.creates[0].join(' ')), false);
+    assert.equal(fs.existsSync(paths.legacyVbs), false, '新安装器绝不写 VBS');
+    const installedStatus = run('status', '--json', '--repo', main, '--home', h);
+    assert.equal(installedStatus.status, 0, installedStatus.stderr || installedStatus.stdout);
+    const installedInfo = JSON.parse(installedStatus.stdout);
+    assert.equal(installedInfo.installed, true);
+    assert.match(installedInfo.path, /conhost\.exe[^\n]*--headless/i);
+    const unmock = run('--home', h, 'uninstall');
+    assert.equal(unmock.status, 0, unmock.stderr || unmock.stdout);
+    const done = calls();
+    assert.equal(done.deletes.length, 1, '已安装时只向假 schtasks 发送一次 Delete');
+    assert.equal(done.taskRun, null);
   });
   check('10 --interval 只接受能生成合法 cron 的值；cronSchedule 与标记块处理为纯函数', () => {
     for (const n of [1, 23, 59, 60, 120, 1380, 1440]) assert.equal(isSupportedInterval(n), true, String(n));
@@ -389,6 +411,30 @@ try {
       `    return {status: 1, stderr: 'unexpected crontab args'};`,
       `  }`,
       `  if (cmd === 'launchctl') return {status: 0, stdout: '', stderr: ''};`,
+      `  if (/^schtasks(?:\\.exe)?$/i.test(cmd)) {`,
+      `    const file = process.env.FAKE_SCHTASKS_FILE;`,
+      `    if (!file) return {status: 1, stdout: '', stderr: 'fake schtasks store not configured'};`,
+      `    let state = {queries: 0, creates: [], deletes: [], taskRun: null};`,
+      `    try { state = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}`,
+      `    const save = () => fs.writeFileSync(file, JSON.stringify(state));`,
+      `    const mode = String(args[0] || '').toLowerCase();`,
+      `    if (mode === '/query') {`,
+      `      state.queries++; save();`,
+      `      if (!state.taskRun) return {status: 1, stdout: '', stderr: 'ERROR: The system cannot find the file specified.'};`,
+      `      return {status: 0, stdout: 'Task To Run: ' + state.taskRun + '\\r\\n', stderr: ''};`,
+      `    }`,
+      `    if (mode === '/create') {`,
+      `      state.creates.push(args.slice());`,
+      `      const i = args.findIndex((a) => a === '/TR');`,
+      `      state.taskRun = i >= 0 ? args[i + 1] : null; save();`,
+      `      return {status: 0, stdout: 'SUCCESS: The scheduled task has been created.', stderr: ''};`,
+      `    }`,
+      `    if (mode === '/delete') {`,
+      `      state.deletes.push(args.slice()); state.taskRun = null; save();`,
+      `      return {status: 0, stdout: 'SUCCESS: The scheduled task has been deleted.', stderr: ''};`,
+      `    }`,
+      `    return {status: 1, stdout: '', stderr: 'unexpected fake schtasks args ' + args.join(' ')};`,
+      `  }`,
       `  return real(cmd, args, opts);`,
       `}`,
     ].join('\n'));

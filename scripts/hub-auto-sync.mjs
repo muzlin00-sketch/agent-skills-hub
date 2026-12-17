@@ -271,7 +271,7 @@ function inspectService(p) {
   if (p.platform === 'win32') {
     const task = spawnSync('schtasks.exe', ['/Query', '/TN', p.taskName, '/FO', 'LIST', '/V'], {encoding: 'utf8', timeout: 15_000, windowsHide: true});
     const path = task.stdout?.match(/^\s*(?:Task To Run|要运行的任务):\s*(.*?)\s*$/im)?.[1] ?? null;
-    return {installed: path !== null && /conhost\.exe\s+--headless/i.test(path) && !/wscript(?:\.exe)?|\.vbs\b/i.test(path),
+    return {installed: path !== null && /conhost\.exe["']?\s+--headless/i.test(path) && !/wscript(?:\.exe)?|\.vbs\b/i.test(path),
       service: p.taskName, path, ...(ok(task) ? {} : {runtimeReason: task.error?.message || '计划任务未找到或查询失败'})};
   }
   const crontab = spawnSync('crontab', ['-l'], {encoding: 'utf8', timeout: 5_000, windowsHide: true});

@@ -439,6 +439,13 @@ function checkKnowledge() {
     if (it.status && !STATUS_ENUM.includes(it.status)) err(`知识索引 ${at} status 非法：${it.status}`);
     if (it.summary && (typeof it.summary !== 'string' || [...it.summary.trim()].length < 8)) err(`知识索引 ${at} summary 太短：写一句能让人判断「要不要读」的中文简述`);
     if (it.updatedAt && !/^\d{4}-\d{2}-\d{2}$/.test(String(it.updatedAt))) err(`知识索引 ${at} updatedAt 应为 YYYY-MM-DD：${it.updatedAt}`);
+    if (it.relatedSkills != null) {
+      if (!Array.isArray(it.relatedSkills)) err(`知识索引 ${at} relatedSkills 应为技能名数组`);
+      else for (const sk of it.relatedSkills) {
+        if (typeof sk !== 'string' || !NAME_RE.test(sk)) err(`知识索引 ${at} relatedSkills 含非法技能名：${JSON.stringify(sk)}`);
+        else if (!fs.existsSync(path.join(SKILLS, sk, 'SKILL.md'))) err(`知识索引 ${at} relatedSkills 指向不存在的技能：${sk}（skills/${sk}/SKILL.md 不存在）`);
+      }
+    }
     if (it.path && paths.has(it.path)) err(`知识索引 path 重复登记同一份文件：${it.path}（应合并为一条）`);
     if (it.path) paths.set(it.path, it.id || at);
 

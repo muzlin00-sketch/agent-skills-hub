@@ -42,7 +42,7 @@ const DEFAULT_DESCRIPTIONS = {
 };
 const GUIDE_NAME = '记忆分层与编写取向.md';
 /**
- * 完整版内置的扩展技能（加上基础技能 skill-authoring 共 9 个）。
+ * 完整版内置的扩展技能（加上基础技能 skill-authoring 共 8 个）。
  * --minimal 时整份清单不装，AGENTS.md 里对应的路由行也不渲染——否则会留下指向不存在技能的死链。
  */
 const EXTRA_SKILLS = [
@@ -85,7 +85,7 @@ const HELP = `用法: node init-scaffold.mjs --repo <目标仓库路径> [选项
   --force                   目标文件已存在时：先备份为 <file>.bak-<时间戳> 再覆盖（默认跳过）
   --minimal                 只装最小骨架：skill-authoring 技能 + 1 篇基础规范；不装其余架构与治理技能
 
-默认装完整底座：9 个核心技能 + 5 篇基石规范。只想要一个空壳收纳柜时加 --minimal。
+默认装完整底座：8 个核心技能 + 5 篇基石规范。只想要一个空壳收纳柜时加 --minimal。
 只依赖 Node.js 内置模块。不执行 git commit，不推送。`;
 
 function parseArgs(list) {
@@ -612,7 +612,7 @@ function main() {
       put(path.join(repo, 'skills', sk.name, 'agents', 'openai.yaml'), fill(template(sk.yaml), vars));
     }
   } else {
-    say('  [minimal] 跳过其余 8 个架构与治理技能');
+    say('  [minimal] 跳过其余 7 个架构与治理技能');
   }
   if (!DRY && !MINIMAL && IS_BOOTSTRAP_TREE && !stats.failed.length) saveFrameworkSnapshot(repo);
 

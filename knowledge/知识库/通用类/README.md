@@ -17,7 +17,7 @@
 | [知识库维护规范](<知识库维护规范.md>) | 用于约束知识库维护规范相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。 | `知识库维护规范.md` | canonical / active · 2026-12-13 | `shared.spec.knowledge-maintenance` |
 | [记忆分层与资料边界](<记忆分层与资料边界.md>) | 用于约束记忆分层与资料边界相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。 | `记忆分层与资料边界.md` | canonical / active · 2026-12-13 | `shared.spec.memory-layers` |
 | [技能编写与存放规范](<技能编写与存放规范.md>) | 用于约束技能编写与存放规范相关工作的执行口径、参数或检查要求；开始对应任务前阅读以保持实现一致。 | `技能编写与存放规范.md` | canonical / active · 2026-12-13 | `shared.spec.skill-authoring` |
-| [子代理模型选型参考（DSH 原生子代理授权池）](<子代理模型动态选型.md>) | 面向 DSH 原生子代理授权池的模型选型参考：先查本会话授权池（list_subagent_models）再按任务职责（结构设计/技术判断/长文执笔、美学评议/创意构思/识图、常规查码与批量执行）选模型家族，给出家族偏好、实测取舍与跨家族审阅的判据；不写死型号，不构成池外调用能力。 | `子代理模型动态选型.md` | canonical / active · 2026-12-16 | `shared.impl.subagent-model-catalog` |
+| [子代理模型选型参考（DSH 原生子代理授权池）](<子代理模型动态选型.md>) | 面向 DSH 原生子代理授权池的模型选型参考：按任务角色给出当期配置示例——高性价比执行（如 DeepSeek 档）、强推理/设计（如 GPT 档）、文稿/审美与识图（如 Gemini 档），示例随可用池、证据与价格更新；说明官方文档、权威榜单、社区综合评价、实时价格/小样实测的选型与独立审查边界，并给出用 `tools/model-evidence-refresh.mjs` 按需生成证据包、抽查来源、记录日期并校准口径的动态机制。 | `子代理模型动态选型.md` | canonical / active · 2026-12-17 | `shared.impl.subagent-model-catalog` |
 | [上游中转平台模型与人民币计价规范](<上游中转平台模型与人民币计价规范.md>) | 核对 12AI 与 GRS 的真实模型型号、本账号分组开通情况与人民币单价时读：写明 New-API 的 tiered_expr / 按次 / model_ratio 三分支算价、模型级 group_ratio 与促销只乘一次、usd_exchange_rate 币种口径、GRS credits/20000 与价格页解析边界、探活 max_tokens>=16，并给出排障判据；数字每次现查，本文只固定算法。 | `上游中转平台模型与人民币计价规范.md` | canonical / active · 2026-12-08 | `shared.spec.upstream-model-pricing` |
 
 ## 详细参考：按任务读取
@@ -26,7 +26,7 @@
 |---|---|---|---|---|
 | [工程改动分析案例（地址契约统一 / 前后端注册表落地）](<工程改动分析案例.md>) | 两则工程案例：改 Provider 地址前先对齐 BASE_URL 契约，以及前后端注册表的分层落地形状；做同类改动时对照。 | `工程改动分析案例.md` | process / active · 2026-11-28 | `dev.case.change-analysis` |
 | [同类 Bug 类别清单（症状对号入座 + 全库扩散 checklist）](<同类Bug类别清单.md>) | 把缺陷症状归到可对号入座的类别，每类附全库扩散 checklist；修一个缺陷、排查同类根因时读。 | `同类Bug类别清单.md` | process / active · 2026-11-28 | `dev.dataset.bug-class-catalog` |
-| [功能板块审查方法（五维判据、三档硬编码判定、评分卡格式、闭环纪律、真实案例与反模式）](<功能板块审查方法.md>) | 功能板块做完后如何组织真正挡得住缺陷的独立审查：并行只读子代理编队、架构/前端规范/硬编码单一真源/权限边界/资金不变量五维判据、三档硬编码判定、评分卡与必须改清单格式、三选一闭环、假守卫与探针残留，附本项目真实案例。 | `功能板块审查方法.md` | canonical / active · 2026-12-16 | `dev.method.feature-review` |
+| [功能板块审查方法（五维判据、三档硬编码判定、评分卡格式、闭环纪律、真实案例与反模式）](<功能板块审查方法.md>) | 功能板块完成后如何组织真正挡得住缺陷的独立审查：除单文件笔误、纯文案微调等 L0 微修外，由不同于实现写者的干净上下文审查；按触碰面用架构、前端、单一真源、权限边界、资金不变量五维判据取证，产出必须改/不必改清单并三选一闭环，附假守卫、探针残留案例与反模式。 | `功能板块审查方法.md` | canonical / active · 2026-12-17 | `dev.method.feature-review` |
 | [Agent 工具与技能池自身（结构规则、原生子代理/扇出选型与可观测性、历史模型实测、环境口径、沉淀流程）](<Agent工具与技能池.md>) | 记录技能池与资料库结构、原生 subagent/subagent_fork/workflow 的选型与可观测协议（list_subagent_models 授权池、list_agents/send_message/wait_agent）、外部 API 技能子代理的历史实测与退役说明、本机环境口径和沉淀流程。 | `Agent工具与技能池.md` | canonical / active · 2026-12-16 | `meta.method.agent-tooling` |
 | [分发包设计与安装器：三类东西分开打包 / 版本目录+链接 / 沙箱逐项验收（含 Windows .cmd 调用与 staging 递归坑）](<分发包设计与安装器.md>) | 用于说明分发包设计与安装器：三类东西分开打包 / 版本目录+链接 / 沙箱逐项验收的通用方法、流程和判断依据；遇到相应任务或需要选择执行路径时阅读。 | `分发包设计与安装器.md` | canonical / active · 2026-09-19 | `meta.method.distribution` |
 | [DeepSeek Harness（DSH）底座：插件架构、智能体运行时、上下文压缩、工具/MCP、子代理与队友、技能发现、沙箱、本地插件](<DeepSeek Harness 底座.md>) | 改造本机智能体接线、排查上下文变长/工具不可见/子代理不可寻址前先读：DSH 的 turn 与工具循环、压缩触发公式与全部配置项、MCP 与 readOnly 的核实结论、子代理 roster 与 steer/interrupt、技能 rank 表、沙箱模式与 fail-closed、profile/patch 本地插件挂法。 | `DeepSeek Harness 底座.md` | canonical / active · 2026-11-11 | `meta.spec.deepseek-harness` |

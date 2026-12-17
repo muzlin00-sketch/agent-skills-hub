@@ -1059,7 +1059,7 @@ export const PROFILES = {
   batch: { tiers: ['T2', 'T1', 'T0'], providers: DEFAULT_PROVIDER_ORDER, families: AUTO_FAMILIES, note: '批量/省钱（中端地板：只在中端及以上里取最便宜，不用各代最低端；平台与其他画像同序）' },
   premium: { tiers: ['T0', 'T1'], providers: DEFAULT_PROVIDER_ORDER, families: AUTO_FAMILIES, note: '顶配（用户点名最强）' },
   vision: { tiers: ['T1', 'T2', 'T0'], providers: DEFAULT_PROVIDER_ORDER, families: ['gemini'], geminiFlashBand: true, requireVision: true, note: '识图（gemini flash 带内取最新；单型号代算中端）' },
-  // 图像默认选型属实验性：只作 --auto image 的兜底；产品级默认仍以 image-agent / keyshot-pipeline 现有配置为准。
+  // 图像默认选型属实验性：只作 --auto image 的兜底；产品级默认仍以 image-agent 与 video-gen-agent 关键镜头子技能的现有配置为准。
   // - families 数组顺序即家族优先级：美学/图像归 Gemini（gemini > gpt）；
   // - 同家族内按世代降序 → 单次价升序，不跨家族比较 generation（gemini 与 gpt 的版本号体系不可比）；
   //   Google 图片模型的 generation 已按 Nano Banana 产品世代换算（nanoBananaGenerationOf），
@@ -1071,7 +1071,7 @@ export const PROFILES = {
     providers: DEFAULT_PROVIDER_ORDER,
     families: ['gemini', 'gpt'],
     excludeLite: true,
-    note: '图像生成（实验性：gemini > gpt，家族内取最新世代；产品级默认仍以 image-agent / keyshot-pipeline 为准）',
+    note: '图像生成（实验性：gemini > gpt，家族内取最新世代；产品级默认仍以 image-agent 与 video-gen-agent 关键镜头子技能为准）',
   },
 };
 

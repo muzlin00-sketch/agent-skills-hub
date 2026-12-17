@@ -15,6 +15,7 @@ const checks=[
  [process.execPath,['tools/tests/test-session-log.mjs']],
  [process.execPath,['tools/tests/test-private-bundle.mjs']],
  [process.execPath,['tools/tests/test-model-catalog.mjs']],
+ [process.execPath,['tools/tests/test-model-evidence-refresh.mjs']],
  [process.execPath,['tools/tests/test-image-call.mjs']],
  [process.execPath,['tools/tests/test-hy3d-call.mjs']],
  [process.execPath,['tools/tests/test-credential-store.mjs']],

@@ -16,7 +16,9 @@ function isWindows() {
   return process.platform === 'win32';
 }
 
-function credentialRoot() {
+/** 与 credential_store.py 的 credential_root() 同源：环境变量/本机配置优先级由 config.mjs 统一解析，
+ *  未配置时回退 ~/.agents/local/credentials；相对路径按当前目录解析（两端口径一致，不做 ~ 展开）。 */
+export function credentialRoot() {
   const root = getConfig('paths.credentials-home', {fallback: null}) || path.join(os.homedir(), '.agents', 'local', 'credentials');
   return path.resolve(root);
 }

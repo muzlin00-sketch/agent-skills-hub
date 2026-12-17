@@ -1,5 +1,5 @@
 ---
-name: local-comfyui-h3-method
+name: local-comfyui-h3
 description: 使用本机 ComfyUI 的 MiniMax H3 工作流生成 I2V 视频，需要本机服务、权重与资源满足条件。
 scope: work
 ---
