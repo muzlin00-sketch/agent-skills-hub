@@ -288,6 +288,34 @@ export function buildHnSearchUrl(baseUrl, query, sinceEpochSeconds, hitsPerPage 
   return `${base}/api/v1/search_by_date?${params.toString()}`;
 }
 
+function encodeMarkdownUrlChars(href) {
+  return String(href).replace(/[<>"`|\\^{}]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+}
+
+/**
+ * 只保留可解析的绝对 http/https URL。含 C0/C1 控制字符、CR/LF、尖括号、凭据的链接直接丢弃（返回 null），
+ * 其它协议（javascript:/data:/file: 等）与相对地址也返回 null。返回序列化并编码危险字符后的 href，
+ * 可安全放进 Markdown 链接（调用方仍用 <...> 包裹目标）。JSON 中不会出现原始控制字符。
+ */
+export function sanitizeExternalUrl(raw) {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim();
+  if (!s) return null;
+  if (/[\u0000-\u001f\u007f-\u009f<>]/.test(s)) return null;
+  let u;
+  try { u = new URL(s); } catch { return null; }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  if (u.username || u.password) return null;
+  const href = encodeMarkdownUrlChars(u.href);
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(href)) return null;
+  return href;
+}
+
+function hnItemUrl(objectID) {
+  const id = encodeURIComponent(String(objectID)).replace(/[()'*<>"`|\\^{}\[\]]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+  return `https://news.ycombinator.com/item?id=${id}`;
+}
+
 /** 规范化单条 Algolia hit；缺 objectID 的条目返回 null（无法去重/定位）。 */
 export function normalizeHnHit(hit, query) {
   if (!hit || typeof hit !== 'object' || Array.isArray(hit)) return null;
@@ -297,7 +325,7 @@ export function normalizeHnHit(hit, query) {
   const points = finiteNumberOrNull(hit.points);
   const numComments = finiteNumberOrNull(hit.num_comments);
   const createdAtI = finiteNumberOrNull(hit.created_at_i);
-  const url = typeof hit.url === 'string' && hit.url.trim() ? hit.url : null;
+  const url = sanitizeExternalUrl(hit.url);
   const rawTitle = typeof hit.title === 'string' && hit.title.trim() ? hit.title : (typeof hit.story_title === 'string' ? hit.story_title : '');
   const title = rawTitle.trim();
   return {
@@ -309,7 +337,7 @@ export function normalizeHnHit(hit, query) {
     created_at: typeof hit.created_at === 'string' ? hit.created_at : null,
     created_at_i: createdAtI,
     author: typeof hit.author === 'string' ? hit.author : null,
-    hnUrl: `https://news.ycombinator.com/item?id=${encodeURIComponent(objectID)}`,
+    hnUrl: hnItemUrl(objectID),
     matchedQueries: query ? [query] : [],
   };
 }
@@ -384,6 +412,12 @@ export function buildHelpText() {
     ...PAGE_SOURCES.map((p) => `    - ${p.title}: ${p.url}`),
     `  社区：Hacker News Algolia 公开 API ${HN_BASE_URL}/api/v1/search_by_date（近 ${HN_WINDOW_DAYS} 天固定查询：${HN_QUERIES.join(' / ')}）`,
     '',
+    '安全边界（只公开 GET；固定 allowlist，不接受任意 URL 参数）：',
+    '  重定向同样受限：每个源只允许 https（默认 443 端口、不带凭据）且目标主机在该源允许集合内',
+    '  （默认仅发起请求时的主机；额外同站变体必须显式配置），并拒绝 localhost / 回环 / 私网 / 链路本地 /',
+    '  CGNAT / 保留段等非公网字面量（含 IPv4 映射 IPv6）与常见本地主机名；不做 DNS 解析，',
+    '  无法识别「公网域名解析到内网」的情况。被拒绝的重定向记为 failed，不继续 GET。最多 5 跳。',
+    '',
     '输出（全部位于 --out 目录）：',
     '  index.md                  人工/AI 阅读入口（源状态、摘要、使用边界）',
     '  meta.json                 schema 版本、生成时间、各源状态/耗时/错误、源列表',
@@ -438,7 +472,7 @@ export function parseArgs(argv) {
 }
 
 // ---------------------------------------------------------------------------
-// 抓取：固定 GET、超时、大小上限、只跟随 http/https 重定向
+// 抓取：固定公开 GET、超时、大小上限、仅跟随受限的 https + 允许主机重定向（拒绝非公网字面量）
 // ---------------------------------------------------------------------------
 
 class FetchError extends Error {
@@ -489,11 +523,116 @@ async function readBodyLimited(response, maxBytes) {
   return { bytes, truncated };
 }
 
+function normalizeHostname(value) {
+  return String(value ?? '').trim().toLowerCase().replace(/^\[/, '').replace(/\]$/, '').replace(/\.+$/, '');
+}
+
+function parseIPv4(host) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (!m) return null;
+  const octets = m.slice(1).map(Number);
+  return octets.every((n) => n >= 0 && n <= 255) ? octets : null;
+}
+
+function isNonPublicIPv4(octets) {
+  const [a, b, c] = octets;
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 10) return true; // 10.0.0.0/8
+  if (a === 100 && b >= 64 && b <= 127) return true; // RFC 6598 网段说明：100.64.0.0/10（CGNAT）
+  if (a === 127) return true; // 回环
+  if (a === 169 && b === 254) return true; // 链路本地
+  if (a === 172 && b >= 16 && b <= 31) return true; // RFC 1918 网段说明：172.16.0.0/12
+  if (a === 192 && b === 168) return true; // 192.168.0.0/16
+  if (a === 192 && b === 0 && c === 0) return true; // 192.0.0.0/24
+  if (a === 192 && b === 0 && c === 2) return true; // 文档 TEST-NET-1
+  if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 基准测试
+  if (a === 198 && b === 51 && c === 100) return true; // 文档 TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true; // 文档 TEST-NET-3
+  if (a >= 224) return true; // 组播 / 保留 / 广播
+  return false;
+}
+
+function expandIPv6(host) {
+  // 返回 8 个 16 位整数；无法解析返回 null。
+  let s = host.toLowerCase();
+  if (s.includes('%')) return null;
+  let tailV4 = null;
+  const v4Match = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
+  if (v4Match) {
+    const oct = parseIPv4(v4Match[1]);
+    if (!oct) return null;
+    tailV4 = oct;
+    s = s.slice(0, -v4Match[1].length).replace(/:$/, '');
+  }
+  const halves = s.split('::');
+  if (halves.length > 2) return null;
+  const parseGroups = (part) => (part === '' ? [] : part.split(':').map((g) => {
+    if (!/^[0-9a-f]{1,4}$/.test(g)) return NaN;
+    return parseInt(g, 16);
+  }));
+  const left = parseGroups(halves[0]);
+  const right = halves.length === 2 ? parseGroups(halves[1]) : [];
+  if (left.some(Number.isNaN) || right.some(Number.isNaN)) return null;
+  let groups;
+  if (halves.length === 2) {
+    const fill = 8 - left.length - right.length - (tailV4 ? 2 : 0);
+    if (fill < 0) return null;
+    groups = [...left, ...new Array(fill).fill(0), ...right];
+  } else {
+    groups = left;
+  }
+  if (tailV4) groups.push((tailV4[0] << 8) | tailV4[1], (tailV4[2] << 8) | tailV4[3]);
+  return groups.length === 8 ? groups : null;
+}
+
 /**
- * 发起一次公开 GET（可跟随重定向），整个请求（含读取 body）受 timeoutMs 约束。
- * 只允许 http/https；响应体最多读取 maxBytes 字节。
+ * 判断 URL 主机字面量是否属于回环/私网/链路本地等非公网目标（不做 DNS 解析）。
+ * 覆盖常见字面 IPv4/IPv6（含 IPv4 映射 IPv6）与常见本地主机名；解析不了的 IPv6 保守视为非公网。
  */
-async function fetchLimited(fetchImpl, url, { timeoutMs, maxBytes, accept = '*/*' }) {
+export function isNonPublicHostLiteral(value) {
+  const host = normalizeHostname(value);
+  if (!host) return true;
+  const v4 = parseIPv4(host);
+  if (v4) return isNonPublicIPv4(v4);
+  if (host.includes(':')) {
+    const groups = expandIPv6(host);
+    if (!groups) return true;
+    const embedded = [groups[6] >> 8 & 255, groups[6] & 255, groups[7] >> 8 & 255, groups[7] & 255];
+    const firstFiveZero = groups.slice(0, 5).every((g) => g === 0);
+    if (firstFiveZero && groups[5] === 0) return isNonPublicIPv4(embedded); // :: 与 IPv4-compatible
+    if (firstFiveZero && groups[5] === 0xffff) return isNonPublicIPv4(embedded); // IPv4-mapped
+    const first = groups[0];
+    if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 唯一本地
+    if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 链路本地
+    if ((first & 0xff00) === 0xff00) return true; // 组播
+    if ((first & 0xffc0) === 0xfec0) return true; // 已废弃 site-local
+    if (first === 0x2001 && groups[1] === 0x0db8) return true; // 文档 2001:db8::/32
+    return false;
+  }
+  if (host === 'localhost' || host.endsWith('.localhost') || host === 'localhost.localdomain' || host === 'ip6-localhost' || host === 'ip6-loopback') return true;
+  if (host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.home.arpa')) return true;
+  return false;
+}
+
+/**
+ * 发起一次公开 GET（可跟随受限重定向），整个请求（含读取 body）受 timeoutMs 约束。
+ * 初始固定源允许 http/https（生产源均为 https；离线测试用 loopback http）；重定向只允许：
+ *   - https、默认 443 端口、不带凭据；
+ *   - 目标主机在该源的允许集合内（默认仅发起请求时的主机，额外同站变体必须显式传入）；
+ *   - 目标主机不是回环/私网/链路本地等非公网字面量（不做 DNS 解析，无法识别解析到内网的公网域名）。
+ * 被拒绝的重定向抛 FetchError，不继续 GET，也不读取/写入该跳的响应正文；响应体最多读取 maxBytes 字节。
+ */
+async function fetchLimited(fetchImpl, url, { timeoutMs, maxBytes, accept = '*/*', allowedRedirectHosts = [] }) {
+  let initialUrl;
+  try { initialUrl = new URL(url); } catch { throw new FetchError('无效 URL'); }
+  if (initialUrl.protocol !== 'http:' && initialUrl.protocol !== 'https:') {
+    throw new FetchError(`请求协议只允许 http/https，实际为 ${initialUrl.protocol}`);
+  }
+  const allowedHosts = new Set([normalizeHostname(initialUrl.hostname)]);
+  for (const host of allowedRedirectHosts || []) {
+    const normalized = normalizeHostname(host);
+    if (normalized) allowedHosts.add(normalized);
+  }
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -509,11 +648,6 @@ async function fetchLimited(fetchImpl, url, { timeoutMs, maxBytes, accept = '*/*
     let current = url;
     let redirects = 0;
     for (;;) {
-      let parsed;
-      try { parsed = new URL(current); } catch { throw new FetchError('无效 URL'); }
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        throw new FetchError(`请求/重定向协议只允许 http/https，实际为 ${parsed.protocol}`);
-      }
       let response;
       try {
         response = await fetchImpl(current, {
@@ -540,13 +674,24 @@ async function fetchLimited(fetchImpl, url, { timeoutMs, maxBytes, accept = '*/*
         redirects += 1;
         if (redirects > MAX_REDIRECTS) throw new FetchError(`重定向次数超过上限 ${MAX_REDIRECTS}`);
         let next;
-        try { next = new URL(location, current).toString(); } catch { throw new FetchError('重定向 Location 无效'); }
-        let nextProto = '';
-        try { nextProto = new URL(next).protocol; } catch { /* 上一行已校验 */ }
-        if (nextProto !== 'http:' && nextProto !== 'https:') {
-          throw new FetchError(`重定向目标协议不允许：${nextProto || '(未知)'}（只接受 http/https）`);
+        try { next = new URL(location, current); } catch { throw new FetchError('重定向被拒绝：Location 无效'); }
+        if (next.protocol !== 'https:') {
+          throw new FetchError(`重定向被拒绝：目标必须是 https（实际 ${next.protocol}）`);
         }
-        current = next;
+        if (next.username || next.password) {
+          throw new FetchError('重定向被拒绝：目标 URL 不允许包含凭据');
+        }
+        if (next.port && next.port !== '443') {
+          throw new FetchError(`重定向被拒绝：目标只允许默认 https 端口（实际 ${next.port}）`);
+        }
+        const targetHost = normalizeHostname(next.hostname);
+        if (!targetHost || isNonPublicHostLiteral(targetHost)) {
+          throw new FetchError(`重定向被拒绝：目标是非公网/本地字面量地址（${targetHost || '(空)'}）`);
+        }
+        if (!allowedHosts.has(targetHost)) {
+          throw new FetchError(`重定向被拒绝：目标主机不在允许集合内（${targetHost}；允许：${[...allowedHosts].join(', ')}）`);
+        }
+        current = next.toString();
         continue;
       }
       let body;
@@ -763,6 +908,7 @@ async function collectPage({ fetchImpl, page, timeoutMs, clock }) {
       timeoutMs,
       maxBytes: RAW_MAX_BYTES,
       accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5',
+      allowedRedirectHosts: page.allowedRedirectHosts,
     });
     result.httpStatus = res.status;
     result.finalUrl = res.finalUrl;
@@ -831,8 +977,9 @@ function renderHnMd(result) {
   lines.push('| # | 标题 | points | 评论 | created_at | 链接 | 命中查询 |');
   lines.push('|---:|---|---:|---:|---|---|---|');
   data.stories.slice(0, limit).forEach((s, index) => {
-    const links = [`[HN](${s.hnUrl})`];
-    if (s.url) links.push(`[原文](<${s.url.replace(/>/g, '%3E')}>)`);
+    const safeUrl = sanitizeExternalUrl(s.url);
+    const links = [`[HN](<${s.hnUrl}>)`];
+    if (safeUrl) links.push(`[原文](<${safeUrl}>)`);
     lines.push(`| ${index + 1} | ${mdCell(s.title, 140)} | ${s.points ?? '缺失'} | ${s.num_comments ?? '缺失'} | ${mdCell(s.created_at ?? '缺失', 30)} | ${links.join(' ')} | ${mdCell((s.matchedQueries || []).join(' / '), 80)} |`);
   });
   if (data.stories.length > limit) {
@@ -1159,7 +1306,8 @@ function renderIndexMd({ generatedAt, outDir, timeoutMs, durationMs, sources, op
     lines.push('| # | 标题 | points | 评论 | created_at | HN 链接 | 原文 |');
     lines.push('|---:|---|---:|---:|---|---|---|');
     hn.data.stories.slice(0, 10).forEach((s, index) => {
-      lines.push(`| ${index + 1} | ${mdCell(s.title, 120)} | ${s.points ?? '缺失'} | ${s.num_comments ?? '缺失'} | ${mdCell(s.created_at ?? '缺失', 30)} | [HN](${s.hnUrl}) | ${s.url ? `[原文](<${s.url.replace(/>/g, '%3E')}>)` : '—'} |`);
+      const safeUrl = sanitizeExternalUrl(s.url);
+      lines.push(`| ${index + 1} | ${mdCell(s.title, 120)} | ${s.points ?? '缺失'} | ${s.num_comments ?? '缺失'} | ${mdCell(s.created_at ?? '缺失', 30)} | [HN](<${s.hnUrl}>) | ${safeUrl ? `[原文](<${safeUrl}>)` : '—'} |`);
     });
   }
   lines.push('');
@@ -1169,7 +1317,8 @@ function renderIndexMd({ generatedAt, outDir, timeoutMs, durationMs, sources, op
   lines.push('- `openrouter-prices.json` / `community-hn.json`：规范化结构与统计。');
   lines.push('- `pages/<id>.json`：请求 URL、最终 URL、HTTP 状态、fetchedAt、content-type、原始与文本 sha256、截断与 possible-js-shell 标记；`pages/<id>.md`：提取文本。');
   lines.push(`- 限制：原始页面响应最多读取 ${RAW_MAX_BYTES} 字节；提取文本最多保存 ${TEXT_MAX_CHARS} 字符；两者超限均截断并在 JSON/md 中注明；hash 针对已读取/已保存内容计算。`);
-  lines.push('- 重定向：最多 5 跳，只接受 http/https；不发送 Cookie/Authorization，不读取凭据。');
+  lines.push('- 重定向限制：最多 5 跳；每个源只允许重定向到 https（默认 443 端口、不带凭据）且目标主机在该源的允许集合内（默认仅发起请求时的主机，额外同站变体需显式配置），拒绝回环/私网/链路本地等非公网字面量；不做 DNS 解析，无法识别解析到内网的公网域名。被拒绝的重定向记为 failed，不继续 GET。');
+  lines.push('- 请求安全：固定公开 GET，不发送 Cookie/Authorization，不读取凭据；HN 帖子外链只保留可解析的 http/https URL，控制字符/尖括号/危险协议链接直接丢弃。');
   lines.push('');
   lines.push('## 免责声明');
   lines.push('');
@@ -1272,6 +1421,7 @@ export async function runRefresh(options = {}) {
       openRouterJsonBytes: API_MAX_BYTES,
       hnJsonBytes: HN_MAX_BYTES,
       maxRedirects: MAX_REDIRECTS,
+      redirectPolicy: '重定向仅允许 https 默认端口、目标主机在该源允许集合内（默认仅初始主机）、非公网字面量校验；不做 DNS 解析',
       timeoutMs,
       hnWindowDays: windowDays,
       hnHitsPerPage: HN_HITS_PER_PAGE,
@@ -1284,7 +1434,7 @@ export async function runRefresh(options = {}) {
         queries: [...hnQueries],
         numericFilter: `created_at_i>${hn.data.sinceEpochSeconds}`,
       }],
-      note: '默认固定 allowlist；CLI 不接受任意 URL 参数。本字段中的测试覆盖值仅在测试通过 runRefresh 注入时出现。',
+      note: '默认固定 allowlist；CLI 不接受任意 URL 参数。重定向不扩大 allowlist：每个源只允许 https 目标且主机在允许集合内（默认仅发起请求时的主机）。本字段中的测试覆盖值仅在测试通过 runRefresh 注入时出现。',
     },
     sources,
     openRouter: { status: openRouter.status, error: openRouter.error, counts: openRouter.data.counts, schemaObservations: openRouter.data.schemaObservations },
@@ -1296,7 +1446,7 @@ export async function runRefresh(options = {}) {
       noAutoApply: '本工具不自动修改任何文件或选型口径；更新口径需回看原始来源与日期，并走正常编辑与 verify。',
       writes: '只写 --out 指定目录（默认 ~/.agents/local/model-evidence/<YYYYMMDD-HHmmss>/，位于 git 外）；--out 已存在且非空时拒绝覆盖。',
       credentials: '不读取、不使用、不发送任何凭据；请求只有公开 GET，不带 Cookie/Authorization；输出不包含环境变量或凭据。',
-      security: '只抓固定 allowlist；重定向只接受 http/https、最多 5 跳；限制响应字节与超时；外部页面/响应视为不可信数据。',
+      security: '只抓固定 allowlist，不接受任意 URL 参数；每个源的重定向只允许 https（默认 443 端口、不带凭据）且目标主机在该源允许集合内（默认仅原主机，额外同站变体需显式配置），拒绝 localhost/回环/私网/链路本地/CGNAT/保留段等非公网字面量与常见本地主机名（不做 DNS 解析，无法识别公网域名解析到内网）；被拒绝的重定向记为 failed，不继续 GET；最多 5 跳；限制响应字节与超时；外部页面/响应视为不可信数据。',
       stderr: '源失败/超时/截断只记录在 meta 与本文件，不中断其它源；全部源无可用产出时 CLI 非零退出。',
     },
   };

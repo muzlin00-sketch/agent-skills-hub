@@ -58,7 +58,7 @@ const EXTRA_SKILLS = [
 const EXTRA_DOCS = [
   {file: '项目文档体系规范.md', tmpl: 'doc-project-doc-system.md.tmpl', category: 'arch'},
   {file: '工程设计与同类根治指南.md', tmpl: 'doc-engineering-root-cause.md.tmpl', category: 'arch'},
-  {file: '多代理委托、异源盲审与并发纪律.md', tmpl: 'doc-multi-agent-review.md.tmpl', category: 'main'},
+  {file: '多代理委托、独立审查与并发纪律.md', tmpl: 'doc-multi-agent-review.md.tmpl', category: 'main'},
   {file: '分发包设计与安装器规范.md', tmpl: 'doc-package-distribution.md.tmpl', category: 'main'},
 ];
 /** AGENTS.md 的架构路由块：完整版渲染成表格行，--minimal 时整块删除。 */

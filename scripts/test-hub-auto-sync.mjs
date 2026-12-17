@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * hub-auto-sync.mjs 离线回归：bare 远端、克隆、HOME 全在 os.tmpdir()。
- * 自定义 post-merge 只向隔离 HOME 写标记并执行真实 reconcile；不调用系统任务工具。
+ * hub-auto-sync.mjs 离线回归：bare 远端、克隆、HOME 与临时脚本/假命令状态全在 os.tmpdir()。
+ * 需要 status/install 等系统任务路径的用例使用临时源码副本 + 假 schtasks/crontab/launchctl，
+ * 不调用真实系统任务工具、不向仓库写测试文件；自定义 post-merge 只向隔离 HOME 写标记并执行真实 reconcile。
  * 用法：node scripts/test-hub-auto-sync.mjs
  */
 import assert from 'node:assert/strict';
@@ -135,6 +136,7 @@ try {
   // 在建立"远端领先"测试前保持 main 的 origin 与 bare 一致，除非有意推送。
   git(main, ['fetch', '-q', 'origin']);
   check('01 远端有新提交且本地干净：实际快进、状态与 post-merge 挂链一致', () => {
+    const iso = hostIsolate('01');
     const oldSha = head(main);
     git(publisher, ['config', 'user.name', 'Autosync Test']);
     git(publisher, ['config', 'user.email', 'autosync@example.invalid']);
@@ -146,7 +148,7 @@ try {
     assert.equal(git(publisher, ['rev-parse', 'origin/main']).stdout.trim(), latest);
     assert.match(aheadBehind(), /^0\t[1-9][0-9]*$/);
     const first = parsed();
-    assert.equal(first.result, 'updated', JSON.stringify({first, counts: aheadBehind(), run: cli(['status', '--json']).stdout, why: first.reason}));
+    assert.equal(first.result, 'updated', JSON.stringify({first, counts: aheadBehind(), run: iso.cli(['status', '--json']).stdout, why: first.reason}));
     assert.equal(head(main), latest);
     assert.equal(fs.readFileSync(path.join(main, 'package.json'), 'utf8'), `{"version":"behind for update"}\n`);
     const s = JSON.parse(fs.readFileSync(path.join(local, 'hub-auto-sync.state.json'), 'utf8'));
@@ -157,7 +159,7 @@ try {
     assert.ok(!Number.isNaN(Date.parse(s.time)));
     // 回归当前真实 .githooks/post-merge（会点火本机配置），不伪造 hook 执行结果。
     // 夹具的共享 HOME 也会被 mountClone 挂载；不把这份共享夹具路径当作真实挂链验收。
-    const status = JSON.parse(cli(['status', '--json']).stdout);
+    const status = JSON.parse(iso.cli(['status', '--json']).stdout);
     assert.equal(status.recent.result, 'updated');
     assert.equal(status.recent.newSha, latest);
     assert.ok(logText().at(-1).includes('updated'));
@@ -254,25 +256,36 @@ try {
     assert.equal(fs.readdirSync(local).some((f) => f.endsWith('.tmp')), false);
   });
   check('07 install --dry-run 与 status --json：结构化信息，不写真实任务', () => {
+    const iso = hostIsolate('07');
     const h = path.join(tmp, 'planned');
-    const r = spawnSync(process.execPath, [PLUGIN, '--repo', main, '--home', h, 'install', '--interval', '23', '--dry-run'], {env: env(h), encoding: 'utf8', windowsHide: true});
+    const r = spawnSync(process.execPath, [iso.tool, '--repo', main, '--home', h, 'install', '--interval', '23', '--dry-run'],
+      {env: iso.env(h), encoding: 'utf8', windowsHide: true});
     assert.equal(r.status, 0, r.stderr);
     const o = JSON.parse(r.stdout);
     assert.equal(o.dryRun, true);
     assert.equal(o.platform, process.platform);
     assert.ok(o.commands.some((c) => c.includes('launchctl') || c.includes('schtasks') || c.includes('crontab')));
     assert.equal(fs.existsSync(h), false);
+    assert.equal(fs.existsSync(iso.schtasks), false, '--dry-run 不调用 schtasks');
+    assert.equal(fs.existsSync(iso.crontab), false, '--dry-run 不写假 crontab 状态');
     const s = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hub-maintenance.mjs'), '--help'], {encoding: 'utf8'});
     assert.equal(s.status, 0);
     assert.match(s.stdout, /--with-autosync/);
     const bad = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hub-maintenance.mjs'), 'reconcile', '--with-autosync'], {encoding: 'utf8'});
     assert.equal(bad.status, 1);
-    assert.equal(typeof JSON.parse(cli(['status', '--json']).stdout).recent, 'object');
+    const status = JSON.parse(iso.cli(['status', '--json']).stdout);
+    assert.equal(typeof status.recent, 'object');
+    assert.equal(typeof status.service, 'string');
+    if (process.platform === 'win32') {
+      assert.equal(status.path, null, '未安装任务时 status.path 为 null');
+      assert.equal(status.installed, false);
+      assert.ok(JSON.parse(fs.readFileSync(iso.schtasks, 'utf8')).queries > 0, 'status --json 经假 schtasks 查询');
+    }
     // 等价路径必须与仓库解析后的真实目录比较，不只做字符串前缀判断。
     for (const repo of [main, path.join(main, '.git'), main + path.sep, path.join(main, 'missing', '..')]) {
       for (const h of [repo, path.join(repo, 'a', 'b'), path.join(repo, '.agents')]) {
-        const r = spawnSync(process.execPath, [PLUGIN, 'status', '--json', '--repo', repo, '--home', h],
-          {cwd: tmp, env: env(h), encoding: 'utf8', windowsHide: true});
+        const r = spawnSync(process.execPath, [iso.tool, 'status', '--json', '--repo', repo, '--home', h],
+          {cwd: tmp, env: iso.env(h), encoding: 'utf8', windowsHide: true});
         assert.equal(r.status, 1, `应拒绝状态目录 ${h} 位于仓库 ${repo}`);
         assert.match(r.stderr, /状态目录 .*仓库.*内部/);
         assert.equal(r.stdout, '');
@@ -280,17 +293,18 @@ try {
       }
     }
     const separate = path.join(home, '..', path.basename(home) + '-sibling', '...');
-    assert.equal(cli(['status', '--json'], {h: separate}).stdout.length > 0, true);
+    assert.equal(iso.cli(['status', '--json'], {h: separate}).stdout.length > 0, true);
     assert.equal(fs.existsSync(separate), false);
   });
   check('08 状态目录拒绝仓库内解析（含符号链接），日志始终单行并截留最近 200 行', () => {
+    const iso = hostIsolate('08');
     const linkedHome = path.join(tmp, 'linked-home');
     const nested = path.join(main, 'nested-state');
     fs.mkdirSync(path.join(linkedHome, '.agents'), {recursive: true});
     fs.mkdirSync(nested, {recursive: true});
     fs.symlinkSync(nested, path.join(linkedHome, '.agents', 'local'), process.platform === 'win32' ? 'junction' : 'dir');
     for (const command of ['status', 'sync', 'install']) {
-      const r = cli([command, ...(command === 'install' ? ['--dry-run'] : [])], {h: linkedHome, ok: false});
+      const r = iso.cli([command, ...(command === 'install' ? ['--dry-run'] : [])], {h: linkedHome, ok: false});
       assert.equal(r.status, 1, `${command}: ${r.stdout} ${r.stderr}`);
       assert.match(r.stderr, /状态目录 .*仓库.*内部/);
       assert.equal(r.stdout, '');
@@ -368,6 +382,7 @@ try {
     assert.equal(done.taskRun, null);
   });
   check('10 --interval 只接受能生成合法 cron 的值；cronSchedule 与标记块处理为纯函数', () => {
+    const iso = hostIsolate('10');
     for (const n of [1, 23, 59, 60, 120, 1380, 1440]) assert.equal(isSupportedInterval(n), true, String(n));
     for (const n of [0, -1, 61, 90, 1381, 1441, 2880, 1.5, NaN]) assert.equal(isSupportedInterval(n), false, String(n));
     assert.equal(cronSchedule(23), '*/23 * * * *');
@@ -384,12 +399,12 @@ try {
     assert.throws(() => unchangedCrontab('# BEGIN agent-skills-hub-autosync\n0 * * * * x\n'), /标记不成对/);
     assert.throws(() => unchangedCrontab('# BEGIN agent-skills-hub-autosync\n0 * * * * x\n# END agent-skills-hub-autosync\n'.repeat(2)), /占用/);
     for (const bad of ['90', '1441', '61', '0', '-5', 'abc', '1.5', '2880']) {
-      const r = spawnSync(process.execPath, [PLUGIN, '--repo', main, '--home', path.join(tmp, 'bad-interval'), 'install', '--interval', bad, '--dry-run'], {env: env(home), encoding: 'utf8', windowsHide: true});
+      const r = spawnSync(process.execPath, [iso.tool, '--repo', main, '--home', path.join(tmp, 'bad-interval'), 'install', '--interval', bad, '--dry-run'], {env: iso.env(home), encoding: 'utf8', windowsHide: true});
       assert.equal(r.status, 1, `--interval ${bad} 应被拒绝`);
       assert.match(r.stderr, /--interval 仅支持/);
       assert.equal(r.stdout, '');
     }
-    const okPlan = spawnSync(process.execPath, [PLUGIN, '--repo', main, '--home', path.join(tmp, 'good-interval'), 'install', '--interval', '1440', '--dry-run'], {env: env(home), encoding: 'utf8', windowsHide: true});
+    const okPlan = spawnSync(process.execPath, [iso.tool, '--repo', main, '--home', path.join(tmp, 'good-interval'), 'install', '--interval', '1440', '--dry-run'], {env: iso.env(home), encoding: 'utf8', windowsHide: true});
     assert.equal(okPlan.status, 0, okPlan.stderr);
   });
   // 在临时目录复制脚本并替换平台与子进程依赖，离线走通 Linux/macOS 的安装器流程。
@@ -444,6 +459,27 @@ try {
     const out = path.join(dir, 'scripts', 'hub-auto-sync.mjs');
     fs.writeFileSync(out, src);
     return out;
+  }
+  // 当前宿主平台的隔离副本：平台分支保持真实，只把系统任务命令交给临时假实现；每个用例独立状态。
+  const hostIsolates = new Map();
+  function hostIsolate(name) {
+    if (!hostIsolates.has(name)) {
+      const tool = patchedModule(`host-${name}`, process.platform);
+      const fakeSchtasks = path.join(tmp, `fake-schtasks-${name}.json`);
+      const fakeCrontab = path.join(tmp, `fake-crontab-${name}.txt`);
+      const iso = {
+        tool, schtasks: fakeSchtasks, crontab: fakeCrontab,
+        env: (h, extra = {}) => env(h, {FAKE_SCHTASKS_FILE: fakeSchtasks, FAKE_CRONTAB_FILE: fakeCrontab, ...extra}),
+      };
+      iso.cli = (args, {h = home, quiet = false, ok = true} = {}) => {
+        const r = spawnSync(process.execPath, [tool, '--repo', main, '--home', h, ...args],
+          {cwd: main, env: iso.env(h), encoding: 'utf8', windowsHide: true});
+        if (ok) { assert.equal(r.status, 0, r.stderr || r.stdout); if (!quiet) assert.equal(r.stderr, ''); }
+        return r;
+      };
+      hostIsolates.set(name, iso);
+    }
+    return hostIsolates.get(name);
   }
   check('11 Linux 假 crontab：install/uninstall 往返、重装幂等、卸载归档并不能失败', () => {
     const tool = patchedModule('linux-tool', 'linux');
@@ -501,6 +537,7 @@ try {
     assert.match(fs.readFileSync(out.archive, 'utf8'), /<string>com\.agent-skills-hub\.autosync<\/string>/);
   });
   check('13 sync/status/install 拒绝状态目录包含仓库或其 .git（不能退回 pathsFor 绕过）', () => {
+    const iso = hostIsolate('13');
     const nestedHome = path.join(tmp, 'nested-home');
     const nestedBase = path.join(nestedHome, '.agents', 'local');
     const nestedRepo = path.join(nestedBase, 'clone');
@@ -508,8 +545,8 @@ try {
     git(tmp, ['clone', '-q', bare, nestedRepo]);
     for (const repo of [nestedRepo, path.join(nestedRepo, '.git')]) {
       for (const command of ['sync', 'status', 'install']) {
-        const r = spawnSync(process.execPath, [PLUGIN, '--repo', repo, '--home', nestedHome, command, ...(command === 'install' ? ['--dry-run'] : [])],
-          {env: env(nestedHome), encoding: 'utf8', windowsHide: true});
+        const r = spawnSync(process.execPath, [iso.tool, '--repo', repo, '--home', nestedHome, command, ...(command === 'install' ? ['--dry-run'] : [])],
+          {env: iso.env(nestedHome), encoding: 'utf8', windowsHide: true});
         assert.equal(r.status, 1, `${command} --repo ${repo} 应因状态目录包含仓库而失败：${r.stdout} ${r.stderr}`);
         assert.match(r.stderr, /状态目录 .*(与仓库元数据重叠|位于仓库.*内部)/);
         assert.equal(r.stdout, '');

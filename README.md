@@ -4,7 +4,7 @@
 
 网上能找到很多 `awesome-prompts` 和单独的 `SKILL.md`，但把文件收集起来，不会自动解决版本分散、规则冲突、入口失效和敏感资料误入 Git 的问题。这个仓库把共享内容放在明确的目录里，用脚本装配入口、生成目录并校验一致性。它服务于多种 Agent 工具和多台设备，也允许你只取一个技能，不必整套接入。
 
-这里目前有 **50 项共享技能**和 **73 条知识资料**，覆盖工程设计、体系自维护、浏览器控制、内容创作、语音与多媒体等任务。比如 [`agent-system-bootstrap`](skills/agent-system-bootstrap/SKILL.md) 用于盘点并改造已有 Agent 规则与技能体系，[`hunyuan-3d`](skills/hunyuan-3d/SKILL.md) 用于混元 3D 资产生成。
+这里目前有 **46 项共享技能**和 **73 条知识资料**，覆盖工程设计、体系自维护、浏览器控制、内容创作、语音与多媒体等任务。比如 [`agent-system-bootstrap`](skills/agent-system-bootstrap/SKILL.md) 用于盘点并改造已有 Agent 规则与技能体系，[`hunyuan-3d`](skills/hunyuan-3d/SKILL.md) 用于混元 3D 资产生成。
 
 ## 按需开始
 

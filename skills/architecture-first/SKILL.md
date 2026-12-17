@@ -12,7 +12,7 @@ scope: universal
 
 1. **推敲意图与推荐方案**：读取项目文档、目标代码、上下游引用与同类实现，检验方案前提及并发、异常态、旧数据、资金守恒等边界，并核对既有契约。发现遗漏或更简路径时，给出**一个推荐方案、依据与依赖前提**；若取舍会改变业务承诺、资金、权限、数据处置或迁移成本，再请用户拍板。
 2. **厘清权威源与保留项**：分清唯一数据源、派生状态与项目特例；明确本次必须保留的身份标识、权限边界、兼容性与用户可感知效果。
-3. **按分支推进**：常规检索与验证下沉原生子代理；需要跨模型方案二审时用原生 `subagent` 从插件授权池选不同模型家族（见 [subagent-dispatch](../subagent-dispatch/SKILL.md) 与[子代理模型动态选型](../../knowledge/知识库/通用类/子代理模型动态选型.md)）；板块完成后的独立只读审查见 [feature-review](../feature-review/SKILL.md)，改动后同步收口见 [continuous-production](../continuous-production/SKILL.md)。
+3. **按分支推进**：常规检索与验证下沉原生子代理；需要独立方案二审时，用原生 `subagent` 从插件授权池按具体型号与任务证据选一个适合的可用模型（同型号或同家族可用，不强制跨家族；见 [subagent-dispatch](../subagent-dispatch/SKILL.md) 与[子代理模型动态选型](../../knowledge/知识库/通用类/子代理模型动态选型.md)）；板块完成后的独立只读审查见 [feature-review](../feature-review/SKILL.md)，改动后同步收口见 [continuous-production](../continuous-production/SKILL.md)。
 
 ## 设计与重构
 

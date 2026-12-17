@@ -40,12 +40,12 @@ version: 1.2.0
 | `registry-first` | 清单只留一份真源，由它生成或派发，消灭多处硬编码 |
 | `agent-decision-boundary` | 判断留给模型、护栏留给系统，反死词表与机械填空 |
 | `subagent-dispatch` | 多代理怎么分工、怎么写任务书、并发写域与交付验收 |
-| `feature-review` | 换人换上下文盲审，防「改弱断言自我放行」，结论必须落地 |
+| `feature-review` | 换人换上下文独立审查，防「改弱断言自我放行」，结论必须落地 |
 | `continuous-production` | 收尾清同步债，纠错先辨前提错还是做法错，教训分级沉淀 |
 
 分发与打包不另设内置技能：脚手架自身用 `scripts/package-release.mjs` 打包，初始化后的仓库用 `tools/pack-framework.mjs` 或 `tools/skill-ctl.mjs bundle`，做法见配套规范《分发包设计与安装器规范》；现仓的分发经验以 `skill-sync` 等现行工具与规范为准。
 
-配套的 5 篇规范沉在 `knowledge/`：记忆分层与编写取向、项目文档体系、工程设计与同类根治、多代理委托与异源盲审、分发包设计与安装器。它们如何互相咬合成闭环，见 [八个技能如何协同](references/architecture-pillars.md)。
+配套的 5 篇规范沉在 `knowledge/`：记忆分层与编写取向、项目文档体系、工程设计与同类根治、多代理委托与独立审查、分发包设计与安装器。它们如何互相咬合成闭环，见 [八个技能如何协同](references/architecture-pillars.md)。
 
 ## 什么时候用、什么时候不用
 

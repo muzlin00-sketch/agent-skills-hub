@@ -20,6 +20,7 @@ import {
   RAW_MAX_BYTES, TEXT_MAX_CHARS, SCHEMA_VERSION, OPENROUTER_URL, PAGE_SOURCES, HN_BASE_URL, HN_QUERIES,
   convertPerTokenPrice, normalizeOpenRouterPayload, htmlToText, detectPossibleJsShell, sha256Hex,
   buildHnSearchUrl, safeFilename, normalizeHnHit, sortAndDedupeStories, parseArgs, defaultOutDir, runRefresh,
+  sanitizeExternalUrl, isNonPublicHostLiteral,
 } from '../model-evidence-refresh.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -127,11 +128,7 @@ const server = createServer((req, res) => {
   if (url.pathname === '/page/livebench') {
     return send(res, 200, SHELL_HTML, { 'content-type': 'text/html; charset=utf-8' });
   }
-  if (url.pathname === '/redirect/swebench') {
-    res.writeHead(302, { location: '/final/swebench', 'content-type': 'text/html' });
-    return res.end('');
-  }
-  if (url.pathname === '/final/swebench') {
+  if (url.pathname === '/page/swebench') {
     return send(res, 200, `<html><body><h1>SWE-bench Leaderboard</h1><p>${'sw ebench snapshot text '.repeat(30)}</p></body></html>`, { 'content-type': 'text/html; charset=utf-8' });
   }
   if (url.pathname === '/page/aider') {
@@ -161,7 +158,7 @@ const LOCAL_PAGE_URLS = {
   'lmarena': `${BASE}/page/lmarena`,
   'artificial-analysis': `${BASE}/page/artificial-analysis`,
   'livebench': `${BASE}/page/livebench`,
-  'swebench': `${BASE}/redirect/swebench`,
+  'swebench': `${BASE}/page/swebench`,
   'aider': `${BASE}/page/aider`,
 };
 const LOCAL_PAGES = PAGE_SOURCES.map((p) => ({ ...p, url: LOCAL_PAGE_URLS[p.id] }));
@@ -212,9 +209,7 @@ writeFileSync(MAP_FILE, JSON.stringify([
   { from: PAGE_SOURCES[0].url, to: `${BASE}/page/lmarena` },
   { from: PAGE_SOURCES[1].url, to: `${BASE}/page/artificial-analysis` },
   { from: PAGE_SOURCES[2].url, to: `${BASE}/page/livebench` },
-  { from: PAGE_SOURCES[3].url, to: `${BASE}/redirect/swebench` },
-  // 页面重定向后的 URL：原站点相对 Location 解析结果，同样由测试 preload 改写回 loopback。
-  { from: 'https://www.swebench.com/final/swebench', to: `${BASE}/final/swebench` },
+  { from: PAGE_SOURCES[3].url, to: `${BASE}/page/swebench` },
   { from: PAGE_SOURCES[4].url, to: `${BASE}/page/aider` },
   { from: HN_BASE_URL, to: `${BASE}/hn` },
 ]), 'utf8');
@@ -328,6 +323,41 @@ try {
       normHit.objectID === '42' && normHit.title === 't' && normHit.points === 7 && normHit.num_comments === 3 && normHit.url === null && normHit.hnUrl === 'https://news.ycombinator.com/item?id=42' && normHit.matchedQueries[0] === 'q', JSON.stringify(normHit));
     ok('HN hit 规范化：缺 objectID 返回 null', normalizeHnHit({ title: 'x' }, 'q') === null);
 
+    // URL 净化：HN hit.url 只保留可解析的绝对 http/https，控制字符/尖括号/危险协议/凭据一律置 null
+    for (const bad of [
+      'javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'file:///etc/passwd', 'ftp://example.invalid/x',
+      'https://example.invalid/a\n[click](javascript:alert(1))', 'https://example.invalid/a\r\nb', 'https://example.invalid/a\tb',
+      'https://example.invalid/"><script>alert(1)</script>', 'https://user:pass@example.invalid/x', '/relative/path', 'not a url', '',
+    ]) {
+      ok(`URL 净化：恶意/不安全 URL 置 null（${JSON.stringify(bad).slice(0, 48)}）`, sanitizeExternalUrl(bad) === null, String(sanitizeExternalUrl(bad)));
+    }
+    ok('URL 净化：合法 http/https 保留；空格/表格分隔符百分号编码',
+      sanitizeExternalUrl('https://example.invalid/a?x=1&y=2') === 'https://example.invalid/a?x=1&y=2' &&
+      sanitizeExternalUrl('http://example.invalid/a b') === 'http://example.invalid/a%20b' &&
+      sanitizeExternalUrl('https://example.invalid/a|b') === 'https://example.invalid/a%7Cb' &&
+      sanitizeExternalUrl('https://example.invalid/ok_(x)?a=1') === 'https://example.invalid/ok_(x)?a=1' &&
+      sanitizeExternalUrl('https://[2606:4700:4700::1111]/x') === 'https://[2606:4700:4700::1111]/x');
+    const evilHit = normalizeHnHit({ objectID: '9001', title: 'Evil multiline URL', points: 5, url: 'https://example.invalid/a\n[click](javascript:alert(1))' }, 'q');
+    ok('HN hit URL 净化：多行 URL 置 null，仍生成安全 HN 讨论链接', evilHit.url === null && evilHit.hnUrl === 'https://news.ycombinator.com/item?id=9001', JSON.stringify(evilHit));
+    const jsHit = normalizeHnHit({ objectID: '9002', title: 'Evil protocol', points: 5, url: 'javascript:alert(1)' }, 'q');
+    const safeHit = normalizeHnHit({ objectID: '9003', title: 'Safe URL', points: 5, url: 'https://example.invalid/ok_(x)?a=1' }, 'q');
+    ok('HN hit URL 净化：javascript: 置 null，合法 https URL 保留', jsHit.url === null && safeHit.url === 'https://example.invalid/ok_(x)?a=1', JSON.stringify({ js: jsHit.url, safe: safeHit.url }));
+
+    // 非公网目标字面量（不做 DNS 解析）
+    for (const h of [
+      'localhost', 'sub.localhost', 'localhost.localdomain', 'ip6-localhost', 'printer.local', 'metadata.google.internal',
+      '127.0.0.1', '127.1.2.3', '0.0.0.0', '10.0.0.1', '100.64.0.1', '100.127.255.255', '169.254.169.254', // 示例：私有/保留网段说明
+      '172.16.0.1', '172.31.255.255', '192.168.1.1', '192.0.2.1', '198.18.0.1', '224.0.0.1', '255.255.255.255', // 示例：私有/保留网段说明
+      '[::1]', '::', '::1', 'fe80::1', 'fc00::1', 'fd12:3456::1', 'ff02::1', '::ffff:127.0.0.1', '::ffff:10.0.0.1',
+    ]) {
+      ok(`非公网字面量：${h} 被识别`, isNonPublicHostLiteral(h) === true, String(isNonPublicHostLiteral(h)));
+    }
+    for (const h of ['example.com', 'openrouter.ai', '8.8.8.8', '1.1.1.1', '172.32.0.1', '100.128.0.1', '2606:4700:4700::1111', '::ffff:8.8.8.8']) {
+      ok(`公网字面量/域名不误伤：${h}`, isNonPublicHostLiteral(h) === false, String(isNonPublicHostLiteral(h)));
+    }
+    ok('非公网字面量：WHATWG URL 归一化后的 0x7f000001/2130706433 → 127.0.0.1 会被识别',
+      isNonPublicHostLiteral(new URL('https://0x7f000001/').hostname) === true && isNonPublicHostLiteral(new URL('https://2130706433/').hostname) === true);
+
     const sorted = sortAndDedupeStories([
       normalizeHnHit(STORY_C, 'q1'), normalizeHnHit(STORY_A, 'q1'), normalizeHnHit(STORY_A, 'q2'), normalizeHnHit(STORY_B, 'q2'),
     ]);
@@ -356,6 +386,8 @@ try {
     ok('meta.json：记录全部 7 个源的状态与耗时/错误', meta.sources.length === 7 && meta.sources.every((s) => typeof s.status === 'string' && typeof s.durationMs === 'number') && meta.sources.find((s) => s.id === 'artificial-analysis').status === 'failed' && /HTTP 500/.test(meta.sources.find((s) => s.id === 'artificial-analysis').error), JSON.stringify(meta.sources.map((s) => [s.id, s.status, s.error])));
     ok('meta.json：allowlist 记录 5 个固定页面 URL 与 4 个 HN 查询', meta.allowlist.pages.length === 5 && meta.allowlist.community[0].queries.length === 4 && meta.allowlist.openRouter.length === 1);
     ok('meta.json：免责/不自动修改/不读凭据说明存在', /未验证的原始证据/.test(JSON.stringify(meta.notes)) && /不自动修改/.test(meta.notes.noAutoApply) && /凭据/.test(meta.notes.credentials));
+    ok('meta.json：安全说明覆盖重定向 https/允许主机/非公网字面量/不做 DNS 解析',
+      /重定向/.test(meta.notes.security) && /https/.test(meta.notes.security) && /允许集合/.test(meta.notes.security) && /非公网字面量/.test(meta.notes.security) && /不做 DNS 解析/.test(meta.notes.security) && /重定向/.test(meta.limits.redirectPolicy) && /允许集合/.test(meta.allowlist.note));
     ok('meta.json：outputFiles 列全产物', Array.isArray(meta.outputFiles) && meta.outputFiles.includes('index.md') && meta.outputFiles.includes('meta.json') && meta.outputFiles.filter((f) => f.startsWith('pages/')).length === 10);
 
     // 价格源
@@ -387,10 +419,8 @@ try {
     ok('页面 livebench md：标记 possible-js-shell 且注明未编造', /possible-js-shell/.test(readFileSync(path.join(outMain, 'pages/livebench.md'), 'utf8')) && /未编造/.test(readFileSync(path.join(outMain, 'pages/livebench.md'), 'utf8')));
 
     const swe = readJson(path.join(outMain, 'pages/swebench.json'));
-    ok('页面 swebench：跟随重定向并记录请求 URL / 最终 URL / HTTP 状态',
-      swe.status === 'ok' && swe.requestUrl === `${BASE}/redirect/swebench` && swe.finalUrl === `${BASE}/final/swebench` && swe.httpStatus === 200 && swe.textChars > 0, JSON.stringify({ s: swe.status, f: swe.finalUrl }));
-    ok('页面 swebench：server 端确实收到 302 后再次 GET 最终地址',
-      serverState.requests.some((r) => r.pathname === '/redirect/swebench' && r.method === 'GET') && serverState.requests.some((r) => r.pathname === '/final/swebench' && r.method === 'GET'));
+    ok('页面 swebench：直接 200 → ok，请求 URL / 最终 URL / HTTP 状态一致',
+      swe.status === 'ok' && swe.requestUrl === `${BASE}/page/swebench` && swe.finalUrl === `${BASE}/page/swebench` && swe.httpStatus === 200 && swe.textChars > 0, JSON.stringify({ s: swe.status, f: swe.finalUrl }));
 
     const aider = readJson(path.join(outMain, 'pages/aider.json'));
     ok('页面 aider：提取文本超过 60k 字符 → 截断并注明；原始响应未截断',
@@ -422,6 +452,8 @@ try {
     const indexMd = readFileSync(path.join(outMain, 'index.md'), 'utf8');
     ok('index.md：未信任声明 / 不自动修改 / 回看原始来源与日期 / 各源状态表',
       indexMd.includes('未验证的原始证据') && indexMd.includes('不自动修改') && indexMd.includes('原始来源') && indexMd.includes('日期') && indexMd.includes('未信任') && indexMd.includes('possible-js-shell'));
+    ok('index.md：重定向限制说明与对外部 URL 净化说明存在',
+      indexMd.includes('重定向限制') && indexMd.includes('只允许重定向到 https') && indexMd.includes('非公网字面量') && indexMd.includes('不做 DNS 解析') && indexMd.includes('外链只保留可解析的 http/https URL'));
     ok('index.md：列出 openrouter / 5 个页面 / HN 与相对链接', ['openrouter-prices.md', 'pages/lmarena.md', 'pages/artificial-analysis.md', 'pages/livebench.md', 'pages/swebench.md', 'pages/aider.md', 'community-hn.md', 'meta.json'].every((f) => indexMd.includes(`./${f}`)));
     ok('index.md：不泄露被剥离的 script 文本', !indexMd.includes('should-not-appear-fake-value'));
     cliOutputs.push(indexMd);
@@ -479,7 +511,7 @@ try {
     ok('全部失败：价格源不编造模型/价格（models 为空，status failed）', or.source.status === 'failed' && Array.isArray(or.models) && or.models.length === 0);
   }
 
-  // ===================== 8. 安全：重定向到非 http(s) 协议被拒 =====================
+  // ===================== 8. 安全：重定向目标校验（协议 / 主机 allowlist / 非公网字面量） =====================
   {
     const outProto = path.join(tempRoot, 'proto-out');
     let calls = 0;
@@ -492,8 +524,148 @@ try {
       openRouterUrl: 'https://allowed.invalid/models', hnBaseUrl: 'https://allowed.invalid',
       pages: [{ id: 'p', title: 'P', url: 'https://allowed.invalid/p' }],
     });
-    ok('协议安全：重定向到 ftp:// 被拒绝，所有源 failed 且无可用产出', result.ok === false && result.exitCode === 1 && result.sources.every((s) => s.status === 'failed' && /http\/https/.test(s.error)), JSON.stringify(result.sources.map((s) => s.error)));
+    ok('协议安全：重定向到 ftp:// 被拒绝，所有源 failed 且无可用产出',
+      result.ok === false && result.exitCode === 1 && result.sources.every((s) => s.status === 'failed' && /重定向被拒绝/.test(s.error) && /https/.test(s.error)), JSON.stringify(result.sources.map((s) => s.error)));
     ok('协议安全：每个逻辑请求只调用一次 fetch（OpenRouter 1 + 页面 1 + HN 4 查询 = 6，未跟到 ftp）', calls === 6, `calls=${calls}`);
+    const protoJson = readJson(path.join(outProto, 'pages/p.json'));
+    ok('协议安全：被拒页面的产物记为 failed 且无正文/hash', protoJson.status === 'failed' && protoJson.rawBytes === 0 && protoJson.rawSha256 === null && protoJson.textChars === 0);
+  }
+
+  {
+    const runRedirectCase = async ({ name, pageUrl, pageExtra = {}, makeResponse }) => {
+      const outDir = path.join(tempRoot, `redir-${name}`);
+      const callsTo = [];
+      const fakeFetch = async (input) => {
+        const u = typeof input === 'string' ? input : input.url;
+        callsTo.push(u);
+        return makeResponse(u);
+      };
+      const result = await runRefresh({
+        outDir, timeoutMs: 1000, clock: FIXED_CLOCK, fetchImpl: fakeFetch,
+        openRouterUrl: 'https://allowed.invalid/models', hnBaseUrl: 'https://allowed.invalid',
+        pages: [{ id: 'p', title: 'P', url: pageUrl, ...pageExtra }],
+      });
+      return { result, callsTo, page: result.pages[0], json: readJson(path.join(outDir, 'pages/p.json')), md: readFileSync(path.join(outDir, 'pages/p.md'), 'utf8') };
+    };
+    const failsWith500 = () => new Response('fail', { status: 500, headers: { 'content-type': 'text/plain' } });
+    const htmlOk = (title) => new Response(`<html><body><h1>${title}</h1><p>${'visible snapshot text '.repeat(40)}</p></body></html>`, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+    const redirect = (location) => new Response(null, { status: 302, headers: { location } });
+    const loopbackTarget = 'https://127.0.0.1/admin';
+
+    // 8a 跨主机重定向到 127.0.0.1：拒绝且只发生一次 GET
+    const adminBefore = serverState.requests.filter((r) => r.pathname === '/admin').length;
+    let c = await runRedirectCase({
+      name: 'cross-host-loopback', pageUrl: 'https://allowed.invalid/p',
+      makeResponse: (u) => (u === 'https://allowed.invalid/p' ? redirect(loopbackTarget) : failsWith500()),
+    });
+    ok('重定向安全：跨主机重定向到 127.0.0.1 被拒（failed，不继续 GET）',
+      c.page.status === 'failed' && /重定向被拒绝/.test(c.page.error) && /127\.0\.0\.1/.test(c.page.error) && /非公网/.test(c.page.error), c.page.error);
+    ok('重定向安全：跨主机回环目标只发生一次 GET，未请求 /admin，未写响应正文',
+      c.callsTo.filter((u) => u === 'https://allowed.invalid/p').length === 1 && !c.callsTo.includes(loopbackTarget) &&
+      serverState.requests.filter((r) => r.pathname === '/admin').length === adminBefore &&
+      c.json.rawBytes === 0 && c.json.rawSha256 === null && c.json.textChars === 0 && c.md.includes('抓取失败'), JSON.stringify(c.callsTo));
+    ok('重定向安全：被拒后 OpenRouter/HN 也失败 → 全部失败非零', c.result.ok === false && c.result.exitCode === 1 && c.result.sources.every((s) => s.status === 'failed'));
+
+    // 私网字面量即使被显式写进 allowedRedirectHosts 也拒绝
+    c = await runRedirectCase({
+      name: 'private-allowlisted', pageUrl: 'https://allowed.invalid/p', pageExtra: { allowedRedirectHosts: ['127.0.0.1'] },
+      makeResponse: (u) => (u === 'https://allowed.invalid/p' ? redirect(loopbackTarget) : failsWith500()),
+    });
+    ok('重定向安全：私网/回环字面量即使显式列入 allowedRedirectHosts 仍被拒',
+      c.page.status === 'failed' && /重定向被拒绝/.test(c.page.error) && /非公网/.test(c.page.error) && c.callsTo.filter((u) => u === 'https://allowed.invalid/p').length === 1 && !c.callsTo.includes(loopbackTarget), c.page.error);
+
+    // 公网但不属于该源允许集合的主机
+    c = await runRedirectCase({
+      name: 'cross-host-public', pageUrl: 'https://allowed.invalid/p',
+      makeResponse: (u) => (u === 'https://allowed.invalid/p' ? redirect('https://evil.example.test/steal') : failsWith500()),
+    });
+    ok('重定向安全：https 公网但不在 allowlist 的跨主机目标被拒，且只 GET 一次',
+      c.page.status === 'failed' && /重定向被拒绝/.test(c.page.error) && /不在允许集合/.test(c.page.error) && /evil\.example\.test/.test(c.page.error) && c.callsTo.filter((u) => u === 'https://allowed.invalid/p').length === 1 && !c.callsTo.includes('https://evil.example.test/steal'), c.page.error);
+
+    // 8b http 降级 / 非默认端口 / 带凭据
+    c = await runRedirectCase({
+      name: 'downgrade-http', pageUrl: 'https://allowed.invalid/p',
+      makeResponse: (u) => (u === 'https://allowed.invalid/p' ? redirect('http://allowed.invalid/final') : failsWith500()),
+    });
+    ok('重定向安全：https → http 降级被拒，不跟到 http 目标',
+      c.page.status === 'failed' && /重定向被拒绝/.test(c.page.error) && /必须是 https/.test(c.page.error) && c.callsTo.filter((u) => u === 'https://allowed.invalid/p').length === 1 && !c.callsTo.includes('http://allowed.invalid/final'), c.page.error);
+    c = await runRedirectCase({
+      name: 'non-default-port', pageUrl: 'https://allowed.invalid/p',
+      makeResponse: (u) => (u === 'https://allowed.invalid/p' ? redirect('https://allowed.invalid:8443/final') : failsWith500()),
+    });
+    ok('重定向安全：同主机非 443 端口被拒', c.page.status === 'failed' && /重定向被拒绝/.test(c.page.error) && /默认 https 端口/.test(c.page.error) && c.callsTo.filter((u) => u === 'https://allowed.invalid/p').length === 1, c.page.error);
+    c = await runRedirectCase({
+      name: 'embedded-credentials', pageUrl: 'https://allowed.invalid/p',
+      makeResponse: (u) => (u === 'https://allowed.invalid/p' ? redirect('https://user:pass@allowed.invalid/final') : failsWith500()),
+    });
+    ok('重定向安全：同主机但带凭据的 URL 被拒', c.page.status === 'failed' && /重定向被拒绝/.test(c.page.error) && /凭据/.test(c.page.error) && c.callsTo.filter((u) => u === 'https://allowed.invalid/p').length === 1, c.page.error);
+
+    // 8c 允许的同主机 https 重定向仍正常工作
+    c = await runRedirectCase({
+      name: 'same-host-https', pageUrl: 'https://allowed.invalid/start',
+      makeResponse: (u) => {
+        if (u === 'https://allowed.invalid/start') return redirect('/final');
+        if (u === 'https://allowed.invalid/final') return htmlOk('Allowed same-host redirect');
+        return failsWith500();
+      },
+    });
+    ok('重定向安全：同主机 https 重定向正常跟随（最终 URL/状态/文本）',
+      c.page.status === 'ok' && c.result.ok === true && c.page.requestUrl === 'https://allowed.invalid/start' && c.page.finalUrl === 'https://allowed.invalid/final' && c.page.httpStatus === 200 && c.page.textChars > 120 && c.page.possibleJsShell === false && c.md.includes('Allowed same-host redirect'), JSON.stringify({ s: c.page.status, f: c.page.finalUrl, e: c.page.error }));
+    ok('重定向安全：同主机合法重定向恰好两次 GET（start → final，各一次）',
+      c.callsTo.filter((u) => u === 'https://allowed.invalid/start').length === 1 && c.callsTo.filter((u) => u === 'https://allowed.invalid/final').length === 1 && c.callsTo.filter((u) => u === 'https://allowed.invalid/start' || u === 'https://allowed.invalid/final').length === 2, JSON.stringify(c.callsTo));
+
+    // 8d 明确列出的同站变体：默认拒绝，显式配置后允许
+    const variantMake = (u) => {
+      if (u === 'https://allowed.invalid/variant-start') return redirect('https://www.allowed.invalid/variant-final');
+      if (u === 'https://www.allowed.invalid/variant-final') return htmlOk('Allowed same-site variant');
+      return failsWith500();
+    };
+    c = await runRedirectCase({ name: 'variant-default-denied', pageUrl: 'https://allowed.invalid/variant-start', makeResponse: variantMake });
+    ok('重定向安全：未显式配置的同站变体（www.）默认被拒',
+      c.page.status === 'failed' && /重定向被拒绝/.test(c.page.error) && /不在允许集合/.test(c.page.error) && !c.callsTo.includes('https://www.allowed.invalid/variant-final'), c.page.error);
+    c = await runRedirectCase({ name: 'variant-explicit-allowed', pageUrl: 'https://allowed.invalid/variant-start', pageExtra: { allowedRedirectHosts: ['www.allowed.invalid'] }, makeResponse: variantMake });
+    ok('重定向安全：显式列入 allowedRedirectHosts 的同站 https 变体正常跟随',
+      c.page.status === 'ok' && c.result.ok === true && c.page.finalUrl === 'https://www.allowed.invalid/variant-final' && c.page.httpStatus === 200 && c.md.includes('Allowed same-site variant'), JSON.stringify({ s: c.page.status, f: c.page.finalUrl, e: c.page.error }));
+  }
+
+  // ===================== 8e. HN 外链净化在 JSON 与 Markdown 渲染中的表现 =====================
+  {
+    const outHn = path.join(tempRoot, 'hn-url-out');
+    const evilStories = [
+      { objectID: 'evil-1', title: 'Evil multiline URL', points: 10, num_comments: 3, created_at: '2026-12-10T00:00:00Z', created_at_i: 1796860800, url: 'https://example.invalid/ok\n[click](javascript:alert(1))' },
+      { objectID: 'evil-2', title: 'Evil protocol URL', points: 9, num_comments: 2, created_at: '2026-12-10T00:00:00Z', created_at_i: 1796860800, url: 'javascript:alert(1)' },
+      { objectID: 'evil-3', title: 'Evil angle URL', points: 8, num_comments: 1, created_at: '2026-12-10T00:00:00Z', created_at_i: 1796860800, url: 'https://example.invalid/"><script>alert(1)</script>' },
+      { objectID: 'evil-4', title: 'Evil pipe URL', points: 7, num_comments: 0, created_at: '2026-12-10T00:00:00Z', created_at_i: 1796860800, url: 'https://example.invalid/a|b\r\n[c](javascript:alert(1))' },
+      { objectID: 'safe-1', title: 'Safe link story', points: 6, num_comments: 4, created_at: '2026-12-10T00:00:00Z', created_at_i: 1796860800, url: 'https://example.invalid/ok_(x)?a=1&b=2' },
+    ];
+    const fakeFetch = async (input) => {
+      const u = typeof input === 'string' ? input : input.url;
+      if (u.startsWith('https://hn.test/api/v1/search_by_date?')) return new Response(JSON.stringify({ hits: evilStories }), { status: 200, headers: { 'content-type': 'application/json' } });
+      if (u === 'https://pages.test/p') return new Response(`<html><body><h1>Page</h1><p>${'visible page text '.repeat(40)}</p></body></html>`, { status: 200, headers: { 'content-type': 'text/html' } });
+      return new Response('fail', { status: 500, headers: { 'content-type': 'text/plain' } });
+    };
+    const res = await runRefresh({
+      outDir: outHn, timeoutMs: 1000, clock: FIXED_CLOCK, fetchImpl: fakeFetch,
+      openRouterUrl: 'https://api.test/models', hnBaseUrl: 'https://hn.test',
+      pages: [{ id: 'p', title: 'P', url: 'https://pages.test/p' }],
+    });
+    ok('HN 外链渲染：页面与 HN 源 ok，整体成功', res.ok === true && res.hn.status === 'ok' && res.pages[0].status === 'ok', JSON.stringify(res.counts));
+    const hnJson = readJson(path.join(outHn, 'community-hn.json'));
+    const byId = Object.fromEntries(hnJson.stories.map((s) => [s.objectID, s]));
+    ok('HN 外链 JSON：恶意/多行/协议/尖括号/管道 URL 全部置 null，合法 https 保留',
+      ['evil-1', 'evil-2', 'evil-3', 'evil-4'].every((id) => byId[id].url === null) && byId['safe-1'].url === 'https://example.invalid/ok_(x)?a=1&b=2', JSON.stringify(hnJson.stories.map((s) => [s.objectID, s.url])));
+    ok('HN 外链 JSON：url/hnUrl 不含原始控制字符或尖括号',
+      hnJson.stories.every((s) => !/[\u0000-\u001f\u007f-\u009f<>]/.test(`${s.url ?? ''}${s.hnUrl ?? ''}`)));
+    const hnMd = readFileSync(path.join(outHn, 'community-hn.md'), 'utf8');
+    const indexMd = readFileSync(path.join(outHn, 'index.md'), 'utf8');
+    ok('HN 外链 Markdown：不出现 javascript:/[click]/尖括号注入片段或管道 URL',
+      !hnMd.includes('javascript:') && !hnMd.includes('[click]') && !hnMd.includes('<script>') && !hnMd.includes('example.invalid/a|b') &&
+      !indexMd.includes('javascript:') && !indexMd.includes('[click]') && !indexMd.includes('<script>'), hnMd.split('\n').filter((l) => /javascript:|\[click\]|<script>/.test(l)).join('\n').slice(0, 500));
+    ok('HN 外链 Markdown：合法外链以 <...> 目标渲染，恶意条目仅保留 HN 链接',
+      hnMd.includes('[原文](<https://example.invalid/ok_(x)?a=1&b=2>)') && hnMd.includes('[HN](<https://news.ycombinator.com/item?id=evil-1>)') &&
+      !hnMd.includes('[原文](<https://example.invalid/ok\n') && indexMd.includes('[原文](<https://example.invalid/ok_(x)?a=1&b=2>)'));
+    ok('HN 外链 Markdown：每条故事行仍保持表格列数（管道 URL 不破坏表格）',
+      hnMd.split('\n').filter((l) => /\[HN\]\(</.test(l)).length === 5 && hnMd.split('\n').filter((l) => /\[HN\]\(</.test(l)).every((l) => l.split('|').length === 9), hnMd.split('\n').filter((l) => /\[HN\]\(</.test(l)).map((l) => l.split('|').length).join(','));
   }
 
   // ===================== 9. 输出目录保护：非空目录拒绝覆盖且不发请求 =====================
@@ -518,6 +690,8 @@ try {
     ok('CLI --help：说明用途、固定源、输出与未信任/不自动修改/原始来源日期提示',
       help.stdout.includes('model-evidence-refresh') && help.stdout.includes(OPENROUTER_URL) && PAGE_SOURCES.every((p) => help.stdout.includes(p.url)) && help.stdout.includes('hn.algolia.com') &&
       help.stdout.includes('~/.agents/local/model-evidence/<YYYYMMDD-HHmmss>/') && help.stdout.includes('未信任') && help.stdout.includes('不自动修改') && help.stdout.includes('原始来源') && help.stdout.includes('日期'), help.stdout.slice(0, 500));
+    ok('CLI --help：安全边界说明重定向仅 https + 允许主机集合 + 拒绝非公网字面量 + 不做 DNS 解析',
+      help.stdout.includes('重定向同样受限') && help.stdout.includes('允许集合') && help.stdout.includes('非公网字面量') && help.stdout.includes('不做 DNS 解析') && help.stdout.includes('https'), help.stdout.slice(0, 800));
     ok('CLI --help：不泄露假凭据', !Object.values(FAKE_SECRETS).some((s) => help.stdout.includes(s) || help.stderr.includes(s)));
 
     for (const [label, args] of [['未知参数', ['--bogus']], ['缺 --out 值', ['--out']], ['非法 --timeout', ['--timeout', 'abc']], ['--timeout 0', ['--timeout', '0']], ['不支持的 URL 参数', ['--url', 'https://evil.example/x']]]) {
@@ -593,11 +767,10 @@ try {
   {
     ok('allowlist：CLI 日志存在', existsSync(cliLogFile));
     const logLines = existsSync(cliLogFile) ? readFileSync(cliLogFile, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-    // https://www.swebench.com/final/swebench 是 allowlist 页面 /redirect/swebench 的同源重定向目标（Location: /final/swebench）。
-    const allowedExact = new Set([OPENROUTER_URL, ...PAGE_SOURCES.map((p) => p.url), 'https://www.swebench.com/final/swebench']);
+    const allowedExact = new Set([OPENROUTER_URL, ...PAGE_SOURCES.map((p) => p.url)]);
     ok('allowlist：所有原始请求 URL 都来自固定允许列表或 HN 固定搜索端点',
       logLines.length > 0 && logLines.every((l) => allowedExact.has(l.url) || l.url.startsWith(`${HN_BASE_URL}/api/v1/search_by_date?`)), JSON.stringify(logLines.filter((l) => !(allowedExact.has(l.url) || l.url.startsWith(`${HN_BASE_URL}/api/v1/search_by_date?`))).slice(0, 3)));
-    ok('allowlist：每次运行都请求了 OpenRouter、5 个页面与 HN 固定端点', allowedExact.size === 7 && [...allowedExact].every((u) => logLines.some((l) => l.url === u)) && logLines.some((l) => l.url.startsWith(`${HN_BASE_URL}/api/v1/search_by_date?`)));
+    ok('allowlist：每次运行都请求了 OpenRouter、5 个页面与 HN 固定端点', allowedExact.size === 6 && [...allowedExact].every((u) => logLines.some((l) => l.url === u)) && logLines.some((l) => l.url.startsWith(`${HN_BASE_URL}/api/v1/search_by_date?`)));
     ok('allowlist：原始请求全部是 https 公开 GET', logLines.every((l) => l.method === 'GET' && l.url.startsWith('https://')));
     const badHeaderRequests = serverState.requests.filter((req) => {
       const keys = Object.keys(req.headers || {}).map((k) => k.toLowerCase());

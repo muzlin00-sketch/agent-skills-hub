@@ -22,4 +22,4 @@ scope: universal
 - 先按字段对位，再动 provider 段：GUI 出现 XML 样式的工具调用文本，通常是工具协议没被识别（查 `tool_mode` / `shell_type` 与客户端版本支持）；声明视觉能力而上游不收图，带图请求容易 502（`input_modalities` 要与提供方实测一致）；CLI 能调工具而 GUI 不能，先比配置来源、版本与环境变量继承。以上是排查优先顺序，不是定论。
 
 状态码按响应内容定位：401/403 常涉及认证或权限；402 可能是额度；404 可能是模型/路由；502 可能是网关或上游。先查证据，不凭状态码直接替换配置。
-凭据按服务分流：GitHub 见 [github-auth](../github-auth/SKILL.md)，图片/视频通道见 [image-agent](../image-agent/SKILL.md)、[video-gen-agent](../video-gen-agent/SKILL.md)；密钥只在运行时读取，不外打印完整配置与密钥。需要独立第二视角复核时，用原生 `subagent` 从插件授权池选不同模型家族（见 [subagent-dispatch](../subagent-dispatch/SKILL.md)）。
+凭据按服务分流：GitHub 见 [github-auth](../github-auth/SKILL.md)，图片/视频通道见 [image-agent](../image-agent/SKILL.md)、[video-gen-agent](../video-gen-agent/SKILL.md)；密钥只在运行时读取，不外打印完整配置与密钥。需要独立第二视角复核时，用原生 `subagent` 从插件授权池按具体型号与任务证据选一个适合的可用模型（同型号或同家族可用，不强制跨家族；见 [subagent-dispatch](../subagent-dispatch/SKILL.md)）。
