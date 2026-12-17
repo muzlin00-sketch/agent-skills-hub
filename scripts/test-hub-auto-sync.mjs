@@ -499,7 +499,13 @@ try {
     assert.equal(text.split('\n').filter((l) => l === '# BEGIN agent-skills-hub-autosync').length, 1);
     assert.match(text, /\*\/23 \* \* \* \* /);
     const marker = path.join(h, '.agents', 'local', 'hub-auto-sync-cron.marker');
-    assert.equal(fs.readFileSync(marker, 'utf8').trim(), fs.realpathSync(main));
+    // Windows runner 上同一目录的 realpath 可能分别返回 8.3 短名与长名（RUNNER~1 / runneradmin）；
+    // 不比较路径字符串，直接比较 marker 指向的目录与 main 的文件标识。
+    const markerTarget = fs.readFileSync(marker, 'utf8').trim();
+    const markerStat = fs.statSync(markerTarget, {bigint: true});
+    const mainStat = fs.statSync(main, {bigint: true});
+    assert.equal(markerStat.dev, mainStat.dev);
+    assert.equal(markerStat.ino, mainStat.ino);
     r = run('--repo', main, '--home', h, 'install', '--interval', '1440');
     assert.equal(r.status, 0, r.stderr || r.stdout);
     text = fs.readFileSync(store, 'utf8');
