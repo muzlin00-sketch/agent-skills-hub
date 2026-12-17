@@ -1,4 +1,4 @@
-# Agent Skills Hub
+# Mooz Agent Harness · 跨设备 Agent 规则、技能与知识库
 
 把 Agent 的通用规则、技能和经验放进一份可维护、可跨设备同步的仓库。
 
