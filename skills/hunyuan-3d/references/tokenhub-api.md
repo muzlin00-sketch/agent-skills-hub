@@ -58,7 +58,7 @@ node "$env:USERPROFILE/.agents/skills/hunyuan-3d/scripts/hy3d_call.mjs" -i ./fro
 
 ```bash
 curl -X POST 'https://tokenhub.tencentmaas.com/v1/api/3d/query' \
-  -H 'Authorization: Bearer YOUR_API_KEY' \
+  -H "Authorization: Bearer ${TOKENHUB_API_KEY}" \
   -H 'Content-Type: application/json' \
   -d '{"model":"hy-3d-3.6","id":"<taskId>"}'
 ```

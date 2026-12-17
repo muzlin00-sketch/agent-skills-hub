@@ -9,3 +9,11 @@ description = "config/registry.json 的 secrets.ai12.api-key 只是注册表键�
 paths = ['''config/registry\.json$''']
 regexTarget = "line"
 regexes = ['''"key":\s*"secrets\.ai12\.api-key"''']
+
+# 历史提交中 tokenhub-api.md 的 Bearer YOUR_API_KEY 是文档占位符，不是凭据；
+# 当前文档已改为从环境变量 ${TOKENHUB_API_KEY} 取值。仅精确豁免这一行。
+[[allowlists]]
+description = "tokenhub-api.md 历史示例占位符 YOUR_API_KEY（非真实密钥）"
+paths = ['''skills/hunyuan-3d/references/tokenhub-api\.md$''']
+regexTarget = "line"
+regexes = ['''Authorization: Bearer YOUR_API_KEY''']
