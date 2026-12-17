@@ -1,6 +1,6 @@
 ---
 name: ui-build
-description: 做网页、前端页面或组件、落地页、海报、封面、logo、PPT、图标等界面或视觉产出时使用；觉得页面太丑、模板感重或有明显 AI 味，需要重新设计或改版时也使用。纯 AI 出图转 `image-agent`，界面文案编写或审校转 `product-copywriting`。
+description: 做网页、前端页面或组件、落地页、海报、封面、logo、PPT、PDF / 简历排版、图标等界面或视觉产出时使用；觉得页面太丑、模板感重或有明显 AI 味，需要重新设计或改版时也使用。纯 AI 出图转 `image-agent`，界面文案编写或审校转 `product-copywriting`。
 scope: work
 ---
 
@@ -30,7 +30,7 @@ scope: work
 
 ## 视觉产出（`visual/`）
 
-原 `ui-design` 已并入本技能：`visual/brand`（品牌）、`visual/design`（logo / CIP / 图标 / 演示文稿 / 社媒图）、`visual/banner-design`（banner 完整 5 步流程，含 22 种风格与各平台尺寸）。配图与生图走 `image-agent`，HTML 版式截图走 `browser-control`。
+原 `ui-design` 已并入本技能：`visual/brand`（品牌）、`visual/design`（logo / CIP / 图标 / 演示文稿 / 社媒图）、`visual/banner-design`（banner 完整 5 步流程，含 22 种风格与各平台尺寸）。网页、海报、封面、PPT、PDF / 简历排版等视觉产出与界面改版统一命中本技能的设计基线与验收口径。配图与生图走 `image-agent`，HTML 版式截图走 `browser-control`。
 
 **外部依赖缺失时走替代路线，不要卡住**（原文来自 Claude 生态整包，本机没有这些技能）：
 

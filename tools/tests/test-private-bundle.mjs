@@ -9,10 +9,11 @@ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'private-bundle-test-'));
 const cli=path.join(root,'tools/private-bundle.mjs');
 const call=(home,...args)=>spawnSync(process.execPath,[cli,...args,'--home',home],{encoding:'utf8'});
 const windows=process.platform==='win32';
+const tarExe=windows&&fs.existsSync(path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe'))?path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe'):'tar';
 const run=(command,args,cwd)=>{const r=spawnSync(command,args,{encoding:'utf8',cwd}); assert.equal(r.status,0,`${command} ${args.join(' ')}: ${r.error?.message||r.stderr||r.stdout}`); return r;};
-const listZip=(file)=>run(windows?'tar':'unzip',windows?['-tf',file]:['-Z1',file]).stdout;
-const unpackZip=(file,dir)=>run(windows?'tar':'unzip',windows?['-xf',file,'-C',dir]:['-q',file,'-d',dir]);
-const packZip=(file,entries,cwd,{keepLinks=false}={})=>run(windows?'tar':'zip',windows?['-a','-cf',file,...entries]:['-qr',...(keepLinks?['-y']:[]),file,...entries],cwd);
+const listZip=(file)=>run(windows?tarExe:'unzip',windows?['-tf',file]:['-Z1',file]).stdout;
+const unpackZip=(file,dir)=>run(windows?tarExe:'unzip',windows?['-xf',file,'-C',dir]:['-q',file,'-d',dir]);
+const packZip=(file,entries,cwd,{keepLinks=false}={})=>run(windows?tarExe:'zip',windows?['-a','-cf',file,...entries]:['-qr',...(keepLinks?['-y']:[]),file,...entries],cwd);
 try {
  const home=path.join(tmp,'home'), local=path.join(home,'.agents','local');
  fs.mkdirSync(path.join(local,'skills-private','demo'),{recursive:true});
