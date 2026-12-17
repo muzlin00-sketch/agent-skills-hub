@@ -8,6 +8,8 @@ scope: work
 
 伞形技能。本文件只做路由和共性约束，具体流程在下列子目录的 `SKILL.md`，检索库与脚本就地保留在各自目录内。
 
+**第三方许可与归属**：`ui-ux-pro-max`、`ui-styling` 等子技能包含随技能打包的第三方衍生内容，来源为上游 [NextLevelbuilder/UI-UX-Pro-Max-Skill](https://github.com/NextLevelbuilder/UI-UX-Pro-Max-Skill)。其中 `ui-styling` 以同目录 `LICENSE.txt` 为准适用 Apache-2.0；`ui-ux-pro-max` 及同源改写的 `design-system`、`visual/brand`、`visual/design`、`visual/banner-design` 适用上游 MIT（Copyright (c) 2024 Next Level Builder）。它们不受仓库根 MIT 许可覆盖，详见根目录 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) 与各目录内许可文件；官方飞书、即梦技能不随仓分发。
+
 ## 先路由
 
 | 要做的事 | 读这个 |
@@ -32,7 +34,7 @@ scope: work
 
 原 `ui-design` 已并入本技能：`visual/brand`（品牌）、`visual/design`（logo / CIP / 图标 / 演示文稿 / 社媒图）、`visual/banner-design`（banner 完整 5 步流程，含 22 种风格与各平台尺寸）。网页、海报、封面、PPT、PDF / 简历排版等视觉产出与界面改版统一命中本技能的设计基线与验收口径。配图与生图走 `image-agent`，HTML 版式截图走 `browser-control`。
 
-**外部依赖缺失时走替代路线，不要卡住**（原文来自 Claude 生态整包，本机没有这些技能）：
+**外部依赖缺失时走替代路线，不要卡住**（原文来自 Claude 生态整包，本机没有这些技能；随技能打包的 `ui-styling` 等上游组件来源与许可见 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) 及目录内 `LICENSE.txt` / `LICENSE`）：
 
 | 原文引用 | 本机替代 |
 |---|---|

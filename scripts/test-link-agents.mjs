@@ -326,12 +326,14 @@ function makeHardlinkGroup(env, spec) {
 
 // 8) 已是正确符号链接 -> 已就绪、不动
 {
-  const env = makeEnv({entries: {'.codex/AGENTS.md': 'symlink-source'}});
+  // .agents 入口一并预置为正确链接：本用例验证「已正确的不重建」，空出来的核心入口
+  // 会在首次 apply 时按需创建 .agents 父目录（那是另一个用例 C180+ 的事）。
+  const env = makeEnv({entries: {'.agents/AGENTS.md': 'symlink-source', '.codex/AGENTS.md': 'symlink-source'}});
   const before = fs.lstatSync(path.join(env.home, '.codex/AGENTS.md')).ino;
   const r = run(['apply', '--json'], {home: env.home, repo: env.repo});
   const d = json(r);
   const after = fs.lstatSync(path.join(env.home, '.codex/AGENTS.md')).ino;
-  check('C80 已正确的符号链接判为已就绪、不重建', r.code === 0 && d.ready === 1 && d.actualActions === 0 && before === after, `ready=${d.ready} actions=${d.actualActions} ino ${before}->${after}`, !canSymlink);
+  check('C80 已正确的符号链接判为已就绪、不重建', r.code === 0 && d.ready === 2 && d.actualActions === 0 && before === after, `ready=${d.ready} actions=${d.actualActions} ino ${before}->${after}`, !canSymlink);
 }
 
 // 9) 符号链接指向别处 / 悬空 -> 替换，不需要备份
@@ -490,6 +492,33 @@ function makeHardlinkGroup(env, spec) {
   check('C160 status 是只读的（fixture 快照不变）', r.code === 0 && snapshot() === before, '');
   const d = json(r);
   check('C161 status --json 报告 inode 与 nlink（用于识别硬链接组）', d.entries.every(e => e.inode === null || typeof e.inode === 'number') && d.entries.filter(e => e.form === 'hardlink').every(e => e.nlink > 1), JSON.stringify(d.entries.map(e => [e.rel, e.form, e.inode, e.nlink])));
+}
+
+// 17) 全新空 home：核心 ~/.agents/AGENTS.md 首轮即建，只按需创建 .agents 父目录
+{
+  const env = makeEnv({entries: {}});
+  const coreDir = path.join(env.home, '.agents');
+  const coreEntry = path.join(coreDir, 'AGENTS.md');
+  check('C179 fixture 是真正空 home（连 home 目录都不存在）', !fs.existsSync(env.home), env.home);
+
+  const dry = run(['apply', '--dry-run', '--json'], {home: env.home, repo: env.repo});
+  const dd = json(dry);
+  const dryRow = dd.entries.find(e => e.rel === '.agents/AGENTS.md');
+  check('C180 --dry-run 规划新建核心入口，但不创建 .agents 目录与入口', dry.code === 0 && dryRow && dryRow.action === 'create' && dryRow.createParent === true && dd.actualActions >= 1 && !fs.existsSync(coreDir) && !fs.existsSync(coreEntry), `code=${dry.code} row=${JSON.stringify(dryRow)} exists=${fs.existsSync(coreDir)}`);
+  const st = run(['status', '--json'], {home: env.home, repo: env.repo});
+  check('C181 status 只读：不创建 .agents 目录', st.code === 0 && !fs.existsSync(coreDir), `code=${st.code}`);
+
+  const r = run(['apply', '--json'], {home: env.home, repo: env.repo});
+  const d = json(r);
+  const row = d.entries.find(e => e.rel === '.agents/AGENTS.md');
+  check('C182 空 home 首次 apply 即创建 .agents/AGENTS.md 并指向真源', r.code === 0 && row && row.action === 'create' && fs.existsSync(coreEntry) && isLinkTo(coreEntry, env.source), `code=${r.code} row=${JSON.stringify(row)}`);
+  check('C183 只创建了 .agents 父目录，里面只有核心入口', fs.existsSync(coreDir) && fs.statSync(coreDir).isDirectory() && fs.readdirSync(coreDir).join(',') === 'AGENTS.md', fs.existsSync(coreDir) ? fs.readdirSync(coreDir).join(',') : 'missing');
+  const otherDirs = ['.codex', '.dsh', '.zcode', '.claude', '.config'];
+  const otherRows = d.entries.filter(e => e.rel !== '.agents/AGENTS.md');
+  check('C184 其它工具父目录缺失时跳过且绝不代建目录', otherDirs.every(x => !fs.existsSync(path.join(env.home, x))) && otherRows.every(e => e.action === 'skip' && !e.createParent), `dirs=${otherDirs.filter(x => fs.existsSync(path.join(env.home, x))).join(',')} rows=${JSON.stringify(otherRows.map(e => [e.rel, e.action, e.createParent]))}`);
+  const r2 = run(['apply', '--json'], {home: env.home, repo: env.repo});
+  const d2 = json(r2);
+  check('C185 同一 home 第二次 apply 为 0 动作（幂等）', r2.code === 0 && d2.actualActions === 0 && d2.failures.length === 0, `code=${r2.code} actual=${d2.actualActions}`);
 }
 
 // ================================================================ 收尾

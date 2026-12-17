@@ -359,6 +359,10 @@ const agentsSkills = path.join(home, '.agents', 'skills');
 const codexSkills = path.join(home, '.codex', 'skills');
 const zcodeSkills = path.join(home, '.zcode', 'skills');
 const claudeSkills = path.join(home, '.claude', 'skills');
+// Codex 的视图只在它自己的工具目录（~/.codex）存在时才有意义：全新机器没有 ~/.codex，
+// bootstrap 不会凭空创建它，check-links 也不能把「没有视图」当成「视图缺链接」而报错。
+// 视图不存在时总库 ~/.agents/skills 仍是唯一入口，必须逐个核对（见容器布局 (b)）。
+const codexViewRequired = fs.existsSync(path.join(home, '.codex'));
 
 // 顺手收集各 agent 整目录入口的形态（真源布局下允许实体，链接/容器布局下必须是链接）。
 function describeEntry(p) {
@@ -885,6 +889,8 @@ if (!fs.existsSync(repoSkills)) {
 
   // ---- 容器布局 ----
   if (layout === 'container') {
+    // 已安装技能的入口前缀：默认看 Codex 视图；机器没有 ~/.codex 时看总库。
+    const installedLabel = codexViewRequired ? '~/.codex/skills' : '~/.agents/skills';
     // (0) 总库本身：~/.agents/skills 是实体目录，里面的每条技能链接都必须指向本仓库且不悬空。
     //     总库才是裁剪与建链的落点，它有问题时 Codex 视图跟着错，所以先查它。
     //     例外：外部管理条目（内置 .system、本机 paths.container-external 登记的私有技能）
@@ -992,7 +998,16 @@ if (!fs.existsSync(repoSkills)) {
       const st = lstatOr(path.join(codexSkills, name));
       // 悬空 / 错位 / 名字不符的链接已在上面按 dangling / mislinked / layout 报过，这里不重复。
       if (st) continue;
-      const reasons = [`未建链：~/.codex/skills/${name} 不存在`];
+      if (!codexViewRequired) {
+        // 没有 Codex 视图：不要求 .codex/skills 存在，但仍要确认总库里有这个技能。
+        // 总库条目存在时，形态 / 悬空已由 (0) 核对；能加载就记为已装，供 (c')(e)(f) 继续检查。
+        const masterEntry = path.join(agentsSkills, name);
+        if (lstatOr(masterEntry)) {
+          if (fileKindOf(path.join(masterEntry, 'SKILL.md')) === 'file') linkedSkills.push(name);
+          continue;
+        }
+      }
+      const reasons = [`未建链：${installedLabel}/${name} 不存在`];
       const req = parseRequires(path.join(repoSkills, name, 'SKILL.md'));
       const unmet = evaluateRequires(req, {name, names, siblingsBase: codexSkills});
       // P3：判据从「只认 bins」改成「任一项缺」——bins/skills/siblings 都算，
@@ -1007,7 +1022,7 @@ if (!fs.existsSync(repoSkills)) {
           // P4：--strict 下「正常裁剪」升级为问题（帮助文案承诺的就是这条，旧版只承诺不兑现）。
           add(
             'skip-requires',
-            `依赖不满足未装（--strict）：~/.codex/skills/${name} 未建链，因为${unmetReasons(hardUnmet).join('、')}`
+            `依赖不满足未装（--strict）：${installedLabel}/${name} 未建链，因为${unmetReasons(hardUnmet).join('、')}`
           );
         }
         continue; // 非 --strict 下依赖本机不满足 = 正常不装，不算问题
@@ -1073,16 +1088,16 @@ if (!fs.existsSync(repoSkills)) {
       const unmet = evaluateRequires(req, {name, names, siblingsBase: codexSkills});
       if (req.unresolved) {
         // 认不出来就说认不出来，不能默认「没有要求」放行。
-        warn('requires', `依赖无法判定：~/.codex/skills/${name} 的 metadata.requires 有解析不了的内容（${req.unresolved}）（bootstrap-skills.mjs 会保守跳过不链接）`);
+        warn('requires', `依赖无法判定：${installedLabel}/${name} 的 metadata.requires 有解析不了的内容（${req.unresolved}）（bootstrap-skills.mjs 会保守跳过不链接）`);
         continue;
       }
       // 平台不符是**链接正确、但本机本就不该跑它**：既不是缺依赖（换台机器也补不上），
       // 也不该混进「依赖未满足」里吓人。单列一条，提示这是声明范围内的正常状态。
       const onlyPlatform = unmet.length > 0 && unmet.every(u => u.kind === 'platform');
       if (onlyPlatform) {
-        warn('requires', `平台不适用：~/.codex/skills/${name} 已链接，但技能声明 ${unmet.map(u => u.name).join('、')}；在本机属正常状态，无需处理`);
+        warn('requires', `平台不适用：${installedLabel}/${name} 已链接，但技能声明 ${unmet.map(u => u.name).join('、')}；在本机属正常状态，无需处理`);
       } else if (unmet.length) {
-        warn('requires', `依赖未满足：~/.codex/skills/${name} 已链接，但本机缺 metadata.requires 声明的 ${unmetReasons(unmet).join('、')}`);
+        warn('requires', `依赖未满足：${installedLabel}/${name} 已链接，但本机缺 metadata.requires 声明的 ${unmetReasons(unmet).join('、')}`);
       }
     }
 
@@ -1110,7 +1125,7 @@ if (!fs.existsSync(repoSkills)) {
         // 非法值已经在别处报过「不是合法值」了，再报一条越界只是噪音，
         // 还会把真正的越界（合法值但不属于本机角色）淹没掉。
         if (!SCOPES.includes(sc)) continue;
-        warn('scope', `已装但越界：~/.codex/skills/${name} 的 scope=${sc}，本机角色 ${profileName} 只装 ${allowedScopes.join('/')}；确认不用就跑 bootstrap-skills.mjs apply --prune-out-of-scope（只摘链接，仓库内容不动）`);
+        warn('scope', `已装但越界：${installedLabel}/${name} 的 scope=${sc}，本机角色 ${profileName} 只装 ${allowedScopes.join('/')}；确认不用就跑 bootstrap-skills.mjs apply --prune-out-of-scope（只摘链接，仓库内容不动）`);
       }
     }
   }

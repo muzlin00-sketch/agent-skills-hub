@@ -1,4 +1,4 @@
-title = "Agent Skills Hub gitleaks config"
+title = "Mooz Agent Harness gitleaks config"
 
 [extend]
 useDefault = true

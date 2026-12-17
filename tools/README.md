@@ -4,7 +4,7 @@
 
 ## 清单与边界
 
-[registry.json](registry.json) 是本目录的工具清单唯一数据源，采用 `{"version":1,"tools":[...]}`。工具路径相对共享源（现状是仓库根 `agent-skills-hub`；2026-11-24 仓库化前它是团队仓里的 `codex-zcode-skills/` 目录），不是相对当前工作目录或本 tools 目录。登记只描述入口，不自动执行、不授予权限、不代表已安装依赖或已验证可用。
+[registry.json](registry.json) 是本目录的工具清单唯一数据源，采用 `{"version":1,"tools":[...]}`。工具路径相对共享源（现状是仓库根；2026-11-24 仓库化前它是团队仓里的 `codex-zcode-skills/` 目录），不是相对当前工作目录或本 tools 目录。登记只描述入口，不自动执行、不授予权限、不代表已安装依赖或已验证可用。
 
 `tools/` 下的可执行 `.mjs` 必须**显式登记**：要么是 `tools` 里的能力工具，要么是 `harnesses` 里的测试/回归骨架。跨层校验会反向检查，游离文件直接报错——这样新增脚本不会被静默漏登记（`check-links`、`run-checks`、`test-cli-safety` 就曾这样漏过）。`harnesses` 只记录聚合测试入口，不当作能力工具调用。
 

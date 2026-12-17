@@ -54,9 +54,9 @@ fi
 
 # 私人项目名：来自本机配置 privacy.project-names。
 # 读不到配置不等于没有私人项目，因此拒绝推送而不是静默跳过。
-PRIVATE_NAMES=$(node -e '
+PRIVATE_NAMES=$(node --input-type=module -e '
 try {
-  const {getConfig} = require("./tools/lib/config.mjs");
+  const {getConfig} = await import("./tools/lib/config.mjs");
   const v = getConfig("privacy.project-names", {silent: true});
   process.stdout.write(Array.isArray(v) ? v.filter(Boolean).join("\n") : "");
 } catch (e) {

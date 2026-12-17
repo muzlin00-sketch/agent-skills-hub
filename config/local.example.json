@@ -8,7 +8,7 @@
     "profile": "work"
   },
   "paths": {
-    "asset-repo": "<本地克隆的 agent-skills-hub 仓库路径>",
+    "asset-repo": "<本地克隆的 mooz-agent-harness 仓库路径>",
     "skills-container": "<技能容器目录>",
     "container-external": [],
     "agents-md-source": "<paths-agents-md-source 的绝对路径>",

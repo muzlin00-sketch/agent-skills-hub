@@ -64,7 +64,7 @@ function exampleValue(def) {
 
 function placeholderPath(def) {
   if (def.key.startsWith('roots.')) return `</path/to/${def.key.slice('roots.'.length)}>`;
-  if (def.key === 'paths.asset-repo') return '<本地克隆的 agent-skills-hub 仓库路径>';
+  if (def.key === 'paths.asset-repo') return '<本地克隆的 mooz-agent-harness 仓库路径>';
   if (def.key === 'paths.skills-container') return '<技能容器目录>';
   if (def.key === 'runtime.env-file') return '<项目 runtime 配置文件路径>';
   return `<${def.key.replace(/\./g, '-')} 的绝对路径>`;

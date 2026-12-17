@@ -1,7 +1,7 @@
 ---
 name: hub-maintenance
 description: >
-  在本机挂载、同步或修改 agent-skills-hub 自身时使用：新机器/新克隆接入、拉取或变基后自动装配技能与提示词入口、刷新生成物、登记外置第三方技能、恢复 git hooks 与全量对账；不用于具体业务任务，也不替代 skill-authoring / knowledge-library / skill-governance 的内容治理判据。
+  在本机挂载、同步或修改 Mooz Agent Harness（`mooz-agent-harness`）自身时使用：新机器/新克隆接入、拉取或变基后自动装配技能与提示词入口、刷新生成物、登记外置第三方技能、恢复 git hooks 与全量对账；不用于具体业务任务，也不替代 skill-authoring / knowledge-library / skill-governance 的内容治理判据。
 scope: universal
 ---
 
@@ -9,7 +9,7 @@ scope: universal
 
 ## 核心思路与边界
 
-`agent-skills-hub` 的装配是声明式收敛，不是一次性手工安装：仓库是唯一真源，本机入口、生成物和外置登记都由同一个维护入口对账。任何 agent 在任何一台已挂载的机器上做维护都走同一套动作，不依赖个人记忆或本机临时状态。
+Mooz Agent Harness（仓库 `mooz-agent-harness`）的装配是声明式收敛，不是一次性手工安装：仓库是唯一真源，本机入口、生成物和外置登记都由同一个维护入口对账。任何 agent 在任何一台已挂载的机器上做维护都走同一套动作，不依赖个人记忆或本机临时状态。少量自动化字面量（如 cron 标记、计划任务名、状态文件）沿用旧内部名 `agent-skills-hub` 仅作兼容，不是现用仓库名，维护时不要改名。
 
 - 机械装配只走 [`scripts/hub-maintenance.mjs`](../../scripts/hub-maintenance.mjs) 的 `mount` / `reconcile` / `register-external`；判定规则仍归 `scripts/bootstrap-skills.mjs`、`scripts/link-agents.mjs`、`knowledge/tools/gen-readme.mjs`、`tools/gen-config-templates.mjs` 和 `tools/skill-governance.mjs`，本技能不另抄一份。
 - 内容怎么分类、怎么写、怎么归档、怎么校验，分别走 [skill-governance](../skill-governance/SKILL.md)、[skill-authoring](../skill-authoring/SKILL.md)、[knowledge-library](../knowledge-library/SKILL.md)；本技能只负责把它们的结果挂进体系并保持一致。
@@ -20,7 +20,7 @@ scope: universal
 1. **新机器/新克隆/新工作树**：在仓库根运行 `node scripts/hub-maintenance.mjs mount --with-autosync`（或先 `mount` 再运行 `node scripts/hub-auto-sync.mjs install`）。`mount` 把本机 `core.hooksPath` 接到 `.githooks`（已有不同设置会拒绝覆盖），执行完整对账与 `verify`；`--with-autosync [--interval <分钟>]` 在终验通过后一并注册用户级定时同步（默认每 60 分钟；`--interval` 仅取 1–59，或 60 的整数倍且不超过 1440，以保证 Linux cron 周期合法），不加时若未安装会给出提示。挂载后 `.githooks` 里的 `post-merge` / `post-checkout` / `post-rewrite` 会在拉取、切分支、变基后自动跑 `reconcile --quiet --no-verify`。
    - **自动同步的安全边界**：`node scripts/hub-auto-sync.mjs sync` 仅在跟踪工作区完全干净、处于正常跟踪分支且 `ahead = 0`、`behind > 0` 时静默 `fetch` 并 `merge --ff-only @{u}`；不切换分支、不 stash、不覆盖用户脏现场。遇到锁/进行中的 Git 操作、未提交或未跟踪文件、detached HEAD、未配置上游、本地领先或分叉时原地跳过并记录原因；离线超时记 `network-error` 且不报致命错误。绝不自动 `push`、`rebase` 或 `reset`，快进时保留并执行挂载好的 `post-merge` 挂链对账。
    - 状态、日志和平台任务包装放在 `~/.agents/local`（日志超过 500 行截留最近 200 行）。用 `node scripts/hub-auto-sync.mjs status [--json]` 查看，`uninstall [--dry-run]` 卸载；Windows 由计划任务直接启动 `conhost.exe --headless` 托管 Node 执行（不生成 VBS 包装；卸载会清理旧 VBS），macOS 用用户 LaunchAgent，Linux 用用户 crontab 标记块。定时任务只跟随初次注册时的仓库与跟踪分支，需要长期自动化时保留同路径克隆。
-   若当前宿主为 DSH，首次挂载后做插件就绪自查：调用 `list_subagent_models({})` 查看可用 provider，再对相关 provider 调用 `list_subagent_models({ provider })`，核对官方「子智能体」插件已开启模型选择且所需模型池齐备，能够支持 [subagent-dispatch](../subagent-dispatch/SKILL.md) 的四家族分工派发；未开启或缺模型时，提示用户到 DSH 设置页配置，Agent 不代改。另对照 `dsh/plugins.manifest.json` 核对常用自定义/第三方插件（如 `modsearch`）是否按需就绪；配置与安装见 [dsh-platform](../dsh-platform/SKILL.md) 和 [dsh/README.md](../../dsh/README.md)。
+   若当前宿主为 DSH，首次挂载后做插件就绪自查：调用 `list_subagent_models({})` 查看可用 provider，再对相关 provider 调用 `list_subagent_models({ provider })`，核对官方「子智能体」插件已开启模型选择且所需模型池齐备，能够支持 [subagent-dispatch](../subagent-dispatch/SKILL.md) 按任务角色、当期授权池与证据的模型分工派发；未开启或缺模型时，提示用户到 DSH 设置页配置，Agent 不代改。另对照 `dsh/plugins.manifest.json` 核对常用自定义/第三方插件（如 `modsearch`）是否按需就绪；配置与安装见 [dsh-platform](../dsh-platform/SKILL.md) 和 [dsh/README.md](../../dsh/README.md)。
 2. **日常修改技能、知识、tools、AGENTS.md 或配置注册表后**：内容编辑按对应技能完成后，运行 `node scripts/hub-maintenance.mjs reconcile`。它顺序执行：
    - `scripts/link-agents.mjs apply`：全局提示词入口与工具技能视图；
    - `scripts/bootstrap-skills.mjs apply`：仓库技能按 `scope`/`requires` 建链、清悬空链、同步 Codex 视图；

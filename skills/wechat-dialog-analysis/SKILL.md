@@ -4,7 +4,7 @@ description: 用户请求分析本人微信指定对话、比较互动或拉取�
 metadata:
   # 依赖本机微信数据与 Windows 专用 silk 解码器；缺依赖的机器由 bootstrap/link 自动跳过，不算错误。
   requires:
-    siblings: ["voice-direction"]
+    skills: ["voice-direction"]
     files:
       - "tools/silk_v3_decoder.exe"
     when_platform: "windows"

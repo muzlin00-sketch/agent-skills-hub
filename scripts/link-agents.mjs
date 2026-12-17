@@ -243,6 +243,7 @@ function inspectEntry(home, entry, source) {
     pointsToSource: false,
     sameContent: false,
     action: 'skip',
+    createParent: false,
     reason: null
   };
 
@@ -253,8 +254,19 @@ function inspectEntry(home, entry, source) {
     // 一个 AGENTS.md 都没有，agent 读不到任何全局准则，等于没接入。
     // 可选入口缺失 = 这台机器没装该工具，跳过。
     if (!row.parentExists) {
-      row.action = 'skip';
-      row.reason = '目录不存在';
+      // 核心入口 ~/.agents/AGENTS.md 特殊：全新 home 连 ~/.agents 都还没建时也要能一次装上，
+      // 否则要等第二轮 link-agents 才轮到它。只授权 apply 按需创建 home/.agents 这一个父目录；
+      // .codex/.dsh/.zcode/.claude/.config/opencode 没装就继续跳过，绝不代建。
+      // 仅当父路径确实「不存在」时才放行；被文件/悬空链接占着时保持原样跳过，绝不覆盖。
+      const coreAbs = path.join(home, '.agents', 'AGENTS.md');
+      if (row.required && key(abs) === key(coreAbs) && lstatOrNull(parentDir) === null) {
+        row.action = 'create';
+        row.createParent = true;
+        row.reason = '入口不存在，将新建（父目录 .agents 缺失，按需创建）';
+      } else {
+        row.action = 'skip';
+        row.reason = '目录不存在';
+      }
     } else if (row.required) {
       row.action = 'create';
       row.reason = '入口不存在，将新建';
@@ -430,10 +442,10 @@ function buildPlan(home, cfg) {
     entriesSource: entryInfo.source,
     entries,
     errors: errors.map(r => ({path: r.path, reason: r.reason})),
-    toCreate: entries.filter(r => r.action === 'replace' && r.form === 'missing').length,
+    toCreate: entries.filter(r => r.action === 'create' || (r.action === 'replace' && r.form === 'missing')).length,
     toReplace: entries.filter(r => r.action === 'replace' && r.form !== 'missing').length,
     ready: entries.filter(r => r.action === 'none').length,
-    skipped: entries.filter(r => r.form === 'missing' && !r.parentExists).length,
+    skipped: entries.filter(r => r.action === 'skip').length,
     backupCount: entries.filter(r => r.backup && r.backup.needed).length
   };
 }
@@ -460,7 +472,7 @@ function renderPlan(plan, {command}) {
     const verdict =
       r.action === 'none' ? '已就绪'
       : r.action === 'error' ? `错误：${r.reason}`
-      : r.action === 'replace' ? `将${r.form === 'missing' ? '新建' : '替换'}为符号链接（${r.reason}${r.backup ? (r.backup.needed ? '，先备份' : `，${r.backup.reason}`) : ''}）`
+      : r.action === 'create' || r.action === 'replace' ? `将${r.form === 'missing' ? '新建' : '替换'}为符号链接（${r.reason}${r.backup ? (r.backup.needed ? '，先备份' : `，${r.backup.reason}`) : ''}）`
       : `跳过：${r.reason}`;
     bits.push(`      ${verdict}`);
     L.push(bits.join('\n'));
@@ -507,7 +519,10 @@ function applyPlan(plan, {dryRun}) {
     const dir = path.dirname(r.path);
     try {
       if (!(statOrNull(dir) || {isDirectory: () => false}).isDirectory()) {
-        throw new Error(`入口父目录不存在：${dir}`);
+        // 只有规划阶段标记了 createParent 的核心入口才能按需建父目录（仅 home/.agents）；
+        // dry-run 只报告动作、绝不创建目录。父路径被非目录占用时 mkdir 会失败，记为该条失败。
+        if (!r.createParent) throw new Error(`入口父目录不存在：${dir}`);
+        if (!dryRun) fs.mkdirSync(dir, {recursive: true});
       }
       let backupPath = null;
       if (r.backup && r.backup.needed) {

@@ -6,7 +6,7 @@ scope: universal
 
 # GitHub 经验仓多设备同步
 
-公开 GitHub 经验仓 `muzlin00-sketch/agent-skills-hub` 是个人开发机、公司开发机、Mac 等设备唯一的 Agent 通用经验中心。各设备克隆同一仓库，以标准 Git 历史协作；共享范围包括 `AGENTS.md`、技能、知识库、跨平台工具，以及可移植的 DSH 插件与预设配置。
+公开 GitHub 经验仓 `muzlin00-sketch/mooz-agent-harness`（Mooz Agent Harness）是个人开发机、公司开发机、Mac 等设备唯一的 Agent 通用经验中心。各设备克隆同一仓库，以标准 Git 历史协作；共享范围包括 `AGENTS.md`、技能、知识库、跨平台工具，以及可移植的 DSH 插件与预设配置。
 
 ## 新设备接入
 

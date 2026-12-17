@@ -1,4 +1,4 @@
 interface:
   display_name: GitHub 经验仓同步
   short_description: 多设备接入与共享经验日常推拉
-  default_prompt: 帮我接入新设备或同步 agent-skills-hub 的共享经验；按标准 Git 推拉，推送前运行治理验证并检查隐私边界。
+  default_prompt: 帮我接入新设备或同步 Mooz Agent Harness 的共享经验；按标准 Git 推拉，推送前运行治理验证并检查隐私边界。

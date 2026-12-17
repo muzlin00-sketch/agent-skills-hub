@@ -755,6 +755,44 @@ test('R32', '设了 profile 时越界已装报 scope 警告，不设则不报', 
   assert(!mine.data.warnings.some(w => w.kind === 'scope' && /越界/.test(w.message)), `personal 角色不得报越界：${JSON.stringify(mine.data.warnings)}`);
 });
 
+// R33：机器没有 ~/.codex（未装 Codex）时，不要求 Codex 视图存在；总库完整就应通过。
+test('R33', '没有 ~/.codex 时，总库链接完整即可 exit 0', () => {
+  const {skills} = makeRepo(['alpha', 'beta']);
+  const home = fs.mkdtempSync(path.join(tmpRoot, 'home-'));
+  const master = path.join(home, '.agents', 'skills');
+  fs.mkdirSync(master, {recursive: true});
+  for (const n of ['alpha', 'beta']) symlink(path.join(skills, n), path.join(master, n));
+  assert(!fs.existsSync(path.join(home, '.codex')), '夹具不应预建 .codex');
+  const r = checkJson(['--home-root', home, '--repo-skills', skills]);
+  assert(r.data, `--json 解析失败：${r.out}${r.err}`);
+  assert(r.code === 0, `没有 .codex 但总库完整应 exit 0，实际 ${r.code}：${r.out}${r.err}`);
+  assert(r.data.ok === true, `ok 应为 true：${JSON.stringify(r.data.problems)}`);
+  assert(r.data.layout === 'container', `应识别为容器布局，实际 ${r.data.layout}`);
+  assert(r.data.problems.length === 0, `不应有问题：${JSON.stringify(r.data.problems)}`);
+});
+
+// R34：没有 ~/.codex 时也不能跳过检查——总库缺链接必须报出该技能并非零退出。
+test('R34', '没有 ~/.codex 但总库缺一个链接时非零退出并点名', () => {
+  const {skills} = makeRepo(['alpha', 'beta']);
+  const home = fs.mkdtempSync(path.join(tmpRoot, 'home-'));
+  const master = path.join(home, '.agents', 'skills');
+  fs.mkdirSync(master, {recursive: true});
+  symlink(path.join(skills, 'alpha'), path.join(master, 'alpha'));
+  assert(!fs.existsSync(path.join(home, '.codex')), '夹具不应预建 .codex');
+  const r = checkJson(['--home-root', home, '--repo-skills', skills]);
+  assert(r.data, `--json 解析失败：${r.out}${r.err}`);
+  assert(r.code !== 0, `总库缺 beta 应非零退出，实际 ${r.code}`);
+  assert(r.data.ok === false, 'ok 应为 false');
+  assert(
+    r.data.problems.some(p => /beta/.test(p.message)),
+    `问题里应点名 beta：${JSON.stringify(r.data.problems)}`
+  );
+  assert(
+    !r.data.problems.some(p => /\.codex\/skills/.test(p.message)),
+    `不得把缺 Codex 视图报成问题：${JSON.stringify(r.data.problems)}`
+  );
+});
+
 // ---------------------------------------------------------------- 汇总
 fs.rmSync(tmpRoot, {recursive: true, force: true});
 const failed = results.filter(r => !r.ok);

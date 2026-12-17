@@ -481,6 +481,39 @@ test(6, 'requires 不满足被跳过且不算错误', () => {
   assert(st.data.counts.skippedRequires === 2, `status 应报 2 个 requires 跳过，实际 ${st.data.counts.skippedRequires}`);
 });
 
+// 6b 同仓库技能依赖（requires.skills）不得因首轮顺序被跳过：孤立技能 beta 依赖 alpha，
+// 首次 apply 就必须两者都链接（alpha 是仓库技能，不是容器外的 siblings）。
+test('6b', '首轮 apply：requires.skills 依赖同仓库技能不被跳过，一次收敛', () => {
+  const { repo, skills } = makeRepo([
+    'alpha',
+    { name: 'beta', extra: 'metadata:\n  requires:\n    skills: [alpha]\n' }
+  ]);
+  const home = fs.mkdtempSync(path.join(tmpRoot, 'home-'));
+  const container = path.join(home, '.agents', 'skills');
+  const codex = path.join(home, '.codex', 'skills');
+  const env = envFor({ home, repo });
+  const r = spawnSync(process.execPath, [BOOTSTRAP, 'apply', '--json'], { encoding: 'utf8', env });
+  let data = null;
+  try { data = JSON.parse(r.stdout || ''); } catch { /* 下断言报出 */ }
+  assert(data, `--json 解析失败：${r.stdout}${r.stderr}`);
+  assert(r.status === 0, `apply 应 exit 0，实际 ${r.status}：${r.stdout}${r.stderr}`);
+  assert(data.ok === true, `ok 应为 true，实际：${JSON.stringify(data.count)}`);
+  assert(data.count.skipped === 0, `首轮不应跳过任何仓库技能，实际跳过 ${data.count.skipped}`);
+  assert(data.count.created === 2, `首轮应建 2 条链接，实际 ${data.count.created}`);
+  for (const n of ['alpha', 'beta']) {
+    const p = path.join(container, n);
+    assert(fs.existsSync(p) && fs.existsSync(path.join(p, 'SKILL.md')), `首轮后总库应能加载 ${n}`);
+  }
+  assert(!fs.existsSync(codex), '没有 ~/.codex 时不应凭空创建 Codex 视图');
+  // 同一 home 再 apply：幂等，0 新建 / 0 跳过。
+  const r2 = spawnSync(process.execPath, [BOOTSTRAP, 'apply', '--json'], { encoding: 'utf8', env });
+  let data2 = null;
+  try { data2 = JSON.parse(r2.stdout || ''); } catch { /* 下断言报出 */ }
+  assert(data2, `第二次 --json 解析失败：${r2.stdout}${r2.stderr}`);
+  assert(r2.status === 0 && data2.ok === true, `第二次 apply 应仍为绿，实际 ${r2.status}`);
+  assert(data2.count.created === 0 && data2.count.skipped === 0, `第二次应为 0 建 0 跳过：${JSON.stringify(data2.count)}`);
+});
+
 // 7 容器 = HOME -> 拒绝
 test(7, '容器等于 HOME：拒绝并 exit 1', () => {
   const { repo } = makeRepo(['alpha']);

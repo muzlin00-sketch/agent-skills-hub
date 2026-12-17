@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞或敏感信息泄露（私下报告）
+    url: https://github.com/muzlin00-sketch/mooz-agent-harness/security/advisories/new
+    about: 不要用公开 Issue 贴出密钥、内网地址或个人资料；请通过 GitHub Security Advisories 私下报告。
+  - name: 快速开始与兼容性说明
+    url: https://github.com/muzlin00-sketch/mooz-agent-harness/blob/main/docs/quickstart.md
+    about: 第一次接入先看这里：前提、挂载、隔离试跑与失败排查。
