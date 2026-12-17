@@ -29,13 +29,14 @@ const DEFAULT_INTERVAL = 60;
 const DEFAULT_TIMEOUT = 30_000;
 const LOG_LIMIT = 500;
 const LOG_KEEP = 200;
+const REASON_LIMIT = 300;
 const USAGE = `用法：
   node scripts/hub-auto-sync.mjs sync [--quiet] [--repo <dir>] [--home <dir>]
        干净且仅落后时执行 git fetch（30 秒超时）与 merge --ff-only @{u}；不 push、不覆盖脏现场。
   node scripts/hub-auto-sync.mjs install [--interval <分钟>] [--dry-run] [--repo <dir>] [--home <dir>]
-       注册用户级静默定时任务（默认每 60 分钟）：macOS LaunchAgent / Windows 计划任务 / Linux crontab。
+       注册用户级静默定时任务（默认每 60 分钟）：macOS LaunchAgent / Windows 计划任务（conhost --headless）/ Linux crontab。
   node scripts/hub-auto-sync.mjs uninstall [--dry-run] [--home <dir>]
-       卸载本定时任务，归档安装器生成的文件（不修改 crontab 中其他条目）。
+       卸载本定时任务，归档安装器生成的文件（不修改 crontab 中其他条目）；Windows 同时清理旧 VBS 包装。
   node scripts/hub-auto-sync.mjs status [--json] [--home <dir>]
        查看当前平台的安装状态及最近一次同步结果。
   全局：--help；--repo 默认取本脚本所在仓库，--home 默认取用户目录（或 AGENT_ASSET_HOME）。
@@ -46,8 +47,8 @@ const quote = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 const abs = (p) => path.resolve(p);
 const stamp = () => new Date().toISOString();
 function render(argv) { return argv.map(quote).join(' '); }
-function reasonText(e) {
-  return String(e instanceof Error ? e.message : e).replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 320);
+function reasonText(e, limit = 320) {
+  return String(e instanceof Error ? e.message : e).replace(/\r\n?|[\n\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit);
 }
 function missing(e) { return e && e.code === 'ENOENT'; }
 
@@ -125,19 +126,75 @@ function gitErr(r) {
 }
 function short(r) { return ok(r) ? r.stdout.trim().slice(0, 12) : ''; }
 
-function pathsFor(cfg) {
+function withResolvedTail(target, rest) {
+  const parts = rest.split(path.sep).filter(Boolean);
+  const lexical = path.join(abs(target), ...parts);
+  try { return fs.realpathSync.native ? fs.realpathSync.native(lexical) : fs.realpathSync(lexical); }
+  catch (e) { if (!missing(e) && e.code !== 'ENOTDIR') throw e; }
+  const missingTail = [];
+  let prefix = lexical;
+  for (;;) {
+    const parent = path.dirname(prefix);
+    if (parent === prefix) break;
+    missingTail.unshift(path.basename(prefix));
+    prefix = parent;
+    try {
+      const real = fs.realpathSync.native ? fs.realpathSync.native(prefix) : fs.realpathSync(prefix);
+      // prefix 是整个词法路径的前缀；追加调用方给定的尾部而不是仅追加最末段。
+      return path.resolve(real, ...parts, ...missingTail);
+    } catch (inner) { if (!missing(inner) && inner.code !== 'ENOTDIR') throw inner; }
+  }
+  return path.resolve(lexical);
+}
+export function pathsFor(cfg, platform = process.platform) {
   const home = abs(cfg.home ?? process.env.AGENT_ASSET_HOME ?? os.homedir());
   const repo = abs(cfg.repo ?? path.resolve(path.dirname(SCRIPT), '..'));
+  const resolvedRepo = withResolvedTail(repo, '');
+  const resolvedHome = withResolvedTail(home, '');
   const base = path.join(home, '.agents', 'local');
-  const platform = process.platform;
-  const p = {home, repo, base, platform, state: path.join(base, 'hub-auto-sync.state.json'), log: path.join(base, 'hub-auto-sync.log')};
+  const resolvedBase = withResolvedTail(base, '');
+  const relative = path.relative(resolvedRepo, resolvedBase);
+  const lexicalRelative = path.relative(withResolvedTail(repo, ''), withResolvedTail(base, ''));
+  const inside = [relative, lexicalRelative].some((r) => r === '' || (r !== '..' && !r.startsWith(`..${path.sep}`) && !path.isAbsolute(r)));
+  if (inside) {
+    throw new UsageError(`状态目录 ${base} 位于仓库 ${repo} 内部；请用 --home 指定独立用户目录`);
+  }
+  const userHome = platform === 'win32' ? path.win32.normalize(home) : home;
+  const p = {home: userHome, resolvedHome: withResolvedTail(home, ''), repo, base, platform, taskName: TASK,
+    state: path.join(base, 'hub-auto-sync.state.json'), log: path.join(base, 'hub-auto-sync.log')};
   if (platform === 'darwin') {
-    p.servicePath = path.join(home, 'Library', 'LaunchAgents', `${OWNER}.plist`);
-  } else if (platform === 'win32') {
-    p.servicePath = path.join(base, 'hub-auto-sync-hidden.vbs');
-    p.nodePath = path.join(path.dirname(process.execPath), 'node.exe');
+    p.servicePath = path.join(p.resolvedHome, 'Library', 'LaunchAgents', `${OWNER}.plist`);
   }
   p.marker = path.join(base, 'hub-auto-sync-cron.marker');
+  p.legacyVbs = path.join(base, 'hub-auto-sync-hidden.vbs');
+  return p;
+}
+
+function requireExistingDir(dir, label) {
+  let st;
+  try { st = fs.statSync(dir); } catch { throw new UsageError(`${label}不存在：${dir}`); }
+  if (!st.isDirectory()) throw new UsageError(`${label}不是目录：${dir}`);
+  return withResolvedTail(dir, '');
+}
+function canonicalUserPaths(cfg, platform = process.platform) {
+  const p = pathsFor(cfg, platform);
+  let b;
+  try { b = requireExistingDir(p.base, '状态目录'); } catch (e) { b = null; }
+  if (b !== null) {
+    // 含仓库或其 .git 位于状态目录内部，不能把调用方的路径换成仓库外的别名。
+    for (const repo of [p.repo, path.join(p.repo, '.git')]) {
+      const known = fs.existsSync(repo) ? requireExistingDir(repo, '仓库目录') : withResolvedTail(repo, '');
+      const rel = path.relative(b, known);
+      if (rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel))) {
+        throw new UsageError(`状态目录 ${p.base} 与仓库元数据重叠；请用 --home 指定仓库外目录`);
+      }
+    }
+  }
+  if (platform === 'darwin') {
+    // 系统配置固定在真实用户目录，不跟随调用参数指向的仓库内别名。
+    const actual = path.join(p.resolvedHome, 'Library', 'LaunchAgents', `${OWNER}.plist`);
+    p.writeServicePath = fs.existsSync(path.dirname(actual)) ? path.join(requireExistingDir(path.dirname(actual), 'LaunchAgents 目录'), path.basename(actual)) : actual;
+  }
   return p;
 }
 
@@ -154,7 +211,7 @@ function requireRealDir(dir, label) {
 }
 function writeAtomic(file, text, mode = 0o600) {
   fs.mkdirSync(path.dirname(file), {recursive: true});
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  const tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
   try {
     fs.writeFileSync(tmp, text, {encoding: 'utf8', mode, flag: 'wx'});
     fs.renameSync(tmp, file);
@@ -182,9 +239,10 @@ function inspectService(p) {
     return {installed: contents !== null && ok(loaded), loaded: ok(loaded), contents, service: OWNER, path: p.servicePath, ...(!ok(loaded) ? {runtimeReason: loaded.error?.message || `launchd 未加载（退出码 ${loaded.status}）`} : {})};
   }
   if (p.platform === 'win32') {
-    const contents = readFile(p.servicePath);
-    const task = spawnSync('schtasks.exe', ['/Query', '/TN', TASK], {encoding: 'utf8', timeout: 5_000, windowsHide: true});
-    return {installed: ok(task) && contents !== null, wrapper: contents !== null, service: TASK, path: p.servicePath, ...(!ok(task) ? {runtimeReason: task.error?.message || '计划任务未找到或查询失败'} : {})};
+    const task = spawnSync('schtasks.exe', ['/Query', '/TN', p.taskName, '/FO', 'LIST', '/V'], {encoding: 'utf8', timeout: 15_000, windowsHide: true});
+    const path = task.stdout?.match(/^\s*(?:Task To Run|要运行的任务):\s*(.*?)\s*$/im)?.[1] ?? null;
+    return {installed: path !== null && /conhost\.exe\s+--headless/i.test(path) && !/wscript(?:\.exe)?|\.vbs\b/i.test(path),
+      service: p.taskName, path, ...(ok(task) ? {} : {runtimeReason: task.error?.message || '计划任务未找到或查询失败'})};
   }
   const crontab = spawnSync('crontab', ['-l'], {encoding: 'utf8', timeout: 5_000, windowsHide: true});
   const text = ok(crontab) ? crontab.stdout.replace(/^\uFEFF/, '') : '';
@@ -213,10 +271,11 @@ function planService(p, {repo, interval}) {
     return {path: p.servicePath, file, commands: [['launchctl', ['unload', p.servicePath]], ['launchctl', ['load', '-w', p.servicePath]]], runtimeCommands: []};
   }
   if (p.platform === 'win32') {
-    const vbs = planVbs(p, repo);
-    const command = `wscript.exe //B //Nologo "${p.servicePath}"`;
-    const commands = [['schtasks.exe', ['/Create', '/F', '/SC', 'MINUTE', '/MO', String(interval), '/TN', TASK, '/TR', command]]];
-    return {path: p.servicePath, file: vbs, contents: Buffer.from(`\uFEFF${vbs}`, 'utf16le'), commands, runtimeCommands: []};
+    const exe = (s) => `"${String(s).replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+    const conhost = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'conhost.exe');
+    const taskRun = [`${exe(conhost)} --headless`, exe(process.execPath), exe(sync), 'sync --quiet', '--repo', exe(repo), '--home', exe(p.home)].join(' ');
+    const commands = [['schtasks.exe', ['/Create', '/F', '/SC', 'MINUTE', '/MO', String(interval), '/TN', p.taskName, '/TR', taskRun]]];
+    return {commands, runtimeCommands: []};
   }
   if (p.platform !== 'linux') throw new UsageError(`不支持在此平台 ${p.platform} 注册定时任务`);
   const command = `cd ${quote(repo)} && ${quote(process.execPath)} ${quote(sync)} sync --quiet --home ${quote(p.home)}`;
@@ -258,20 +317,17 @@ function callRuntime(command, args, input) {
 }
 
 function installOrRemove(cfg, install) {
-  const p = pathsFor(cfg);
+  const p = canonicalUserPaths(cfg);
   const repo = requireRealDir(p.repo, '仓库目录');
   let plan;
-  let existing;
+  let existing = null;
   if (install) {
     const script = abs(path.join(repo, 'scripts', NAME));
     if (!fs.existsSync(script)) throw new UsageError(`缺少同步入口：${script}`);
-    const previous = readFile(p.servicePath);
-    if (p.platform !== 'linux' && previous !== null) {
-      // 不覆盖用户已有的实体或手中管理的其他任务；只允许幂等重写本工具的 plist / VBS。
-      const match = p.platform === 'darwin'
-        ? PreviousLaunchAgent(previous, p)
-        : previous === `\uFEFF${planVbs(p, repo).replace(/\n$/, '\r\n')}`;
-      if (!match) throw new Error(`已有非本工具生成的任务文件，拒绝覆盖：${p.servicePath}`);
+    const previous = p.platform === 'darwin' ? readFile(p.servicePath) : null;
+    if (p.platform === 'darwin' && previous !== null) {
+      // 不覆盖用户已有的实体或手中管理的其他任务；只允许幂等重写本工具的 plist。
+      if (!PreviousLaunchAgent(previous, p)) throw new Error(`已有非本工具生成的任务文件，拒绝覆盖：${p.servicePath}`);
     }
     plan = planService(p, {repo, interval: cfg.interval});
   } else {
@@ -284,30 +340,42 @@ function installOrRemove(cfg, install) {
       const raw = spawnSync('crontab', ['-l'], {encoding: 'utf8', timeout: 5_000, windowsHide: true});
       if (!ok(raw) && !/no crontab/i.test(`${raw.stderr}\n${raw.stdout}`)) throw new Error('无法读取 crontab，未改动现有条目');
       const text = ok(raw) ? raw.stdout : '';
-      const project = pathsFor({...cfg, repo: marker.trim()});
+      const project = canonicalUserPaths({...cfg, repo: marker.trim()});
       const keep = text.replace(/\r\n?/g, '\n');
       const next = unchangedCrontab(keep, {...project, ownsCrontab: false});
       plan = {path: 'user-crontab', commands: next === keep.replace(/\r\n?/g, '\n') ? [] : [['crontab', ['-']]], input: next};
       existing = text;
+    } else if (p.platform === 'win32') {
+      let legacy = null;
+      // 旧 VBS 留在用户目录；卸载任务后单独删除它，且不改动用户其他内容。
+      try { legacy = fs.lstatSync(p.legacyVbs); } catch (e) { if (!missing(e)) throw e; }
+      if (!service.installed && legacy === null) return {platform: p.platform, changed: false, state: 'not-installed', ...(cfg.dryRun ? {dryRun: true} : {})};
+      plan = {commands: service.installed ? [['schtasks.exe', ['/Delete', '/TN', p.taskName, '/F']]] : [], cleanLegacy: legacy !== null};
     } else {
       if (previous === null) return {platform: p.platform, changed: false, state: 'not-installed', ...(cfg.dryRun ? {dryRun: true} : {})};
       if (!service.installed) throw new Error(`任务配置仍在但系统任务未注册：${p.servicePath}；请检查后重试 uninstall`);
-      plan = {path: p.servicePath, commands: p.platform === 'darwin'
-        ? [['launchctl', ['unload', '-w', p.servicePath]]]
-        : [['schtasks.exe', ['/Delete', '/TN', TASK, '/F']]]};
+      plan = {path: p.servicePath, commands: [['launchctl', ['unload', '-w', p.servicePath]]]};
       existing = previous;
     }
   }
-  const changed = plan.commands.length > 0;
+  const changed = plan.commands.length > 0 || Boolean(plan.cleanLegacy);
   if (cfg.dryRun) {
     return {platform: p.platform, dryRun: true, changed, ...(plan.path === 'user-crontab' ? {} : {path: p.path}), commands: plan.commands.map(([c, a]) => render([c, ...a]))};
   }
   // 系统任务变更与备份的失败都向上抛出；执行前先记录旧配置的归档副本。
-  if (!install && existing !== null) {
+  if (!install && p.platform !== 'win32' && existing !== null) {
     plan.archive = archiveOwned({name: 'uninstalled', contents: existing, protect: p.platform === 'linux' ? p.base : p.servicePath, backupRoot: p.base});
   }
-  if (install && p.platform !== 'linux') {
-    if (readFile(plan.path) !== plan.file) writeAtomic(plan.path, plan.contents ?? plan.file, 0o600);
+  if (install && p.platform === 'darwin') {
+    if (readFile(plan.path) !== plan.file) {
+      writeAtomic(plan.path, plan.file, 0o600);
+      if (p.writeServicePath && p.writeServicePath !== plan.path) {
+        const known = (() => { try { return fs.lstatSync(p.writeServicePath); } catch (e) { if (missing(e)) return null; throw e; } })();
+        if (known && (!known.isFile() || known.nlink !== 1 || known.ino !== fs.statSync(plan.path).ino)) throw new Error(`LaunchAgent 目标与预期文件不同，拒绝覆盖：${p.writeServicePath}`);
+        fs.mkdirSync(path.dirname(p.writeServicePath), {recursive: true});
+        fs.writeFileSync(p.writeServicePath, plan.file, {encoding: 'utf8', mode: 0o600});
+      }
+    }
   }
   if (install && p.platform === 'darwin') {
     // 先停自己的旧任务；未加载时返回非零，忽略后照常加载新配置。
@@ -316,6 +384,10 @@ function installOrRemove(cfg, install) {
     callRuntime(...plan.commands[1]);
   } else {
     for (const [command, args] of plan.commands) callRuntime(command, args, install && p.platform === 'linux' ? plan.file : plan.input);
+  }
+  if (!install && p.platform === 'win32' && plan.cleanLegacy) {
+    // 只删除历史生成器的 VBS 本身，不触碰同目录或链接目标中的其他内容。
+    try { fs.unlinkSync(p.legacyVbs); } catch (e) { if (!missing(e)) throw e; }
   }
   if (install && p.platform === 'linux') writeAtomic(p.marker, `${repo}\n`);
   if (!install && p.platform === 'linux') {
@@ -330,26 +402,20 @@ function PreviousLaunchAgent(text, p) {
     text.includes(`<string>${p.log.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</string>`) &&
     text.includes(`<string>${path.join(p.repo, 'scripts', NAME).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</string>`);
 }
-function planVbs(p, repo) {
-  return `CreateObject("WScript.Shell").Run "${process.execPath.replace(/"/g, '""')} ""${repo}/scripts/${NAME}"" sync --quiet --home ""${p.home}""", 0, False\r\n`;
-}
-
 function writeStatus(p, state, cfg) {
   if (cfg.dryRun) return;
   fs.mkdirSync(p.base, {recursive: true});
   writeAtomic(p.state, JSON.stringify(state, null, 2) + '\n');
-  const line = [stamp(), state.result, state.oldSha ? `${state.oldSha.slice(0, 12)}->${state.newSha?.slice(0, 12) || state.oldSha.slice(0, 12)}` : '', state.reason || ''].filter(Boolean).join(' ');
+  const line = [stamp(), state.result, state.oldSha ? `${state.oldSha.slice(0, 12)}->${state.newSha?.slice(0, 12) || state.oldSha.slice(0, 12)}` : '', reasonText(state.reason || '', REASON_LIMIT)].filter(Boolean).join(' ');
   const old = readFile(p.log);
-  let lines = [...(old ?? '').split(/\r?\n/).filter(Boolean), line];
-  if (lines.length > LOG_LIMIT) lines = lines.slice(-LOG_KEEP);
+  const lines = [...(old ?? '').split(/\r?\n/).filter(Boolean), line].slice(-LOG_KEEP);
   writeAtomic(p.log, `${lines.join('\n')}\n`);
 }
 function reportSync(state, quiet) {
   if (!quiet) process.stdout.write(`${JSON.stringify(state)}\n`);
 }
-function sync(cfg) {
-  const p = pathsFor(cfg);
-  const state = {time: stamp(), result: '', oldSha: '', newSha: '', branch: '', reason: ''};
+function sync(cfg, p = pathsFor(cfg)) {
+  const state = {time: stamp(), result: '', oldSha: '', newSha: '', branch: '', reason: '', ...(cfg.dryRun ? {dryRun: true} : {})};
   const done = (result, reason = '') => {
     state.result = result;
     state.reason = reason;
@@ -450,12 +516,11 @@ function readState(p) {
   } catch (e) { return {invalid: true, error: reasonText(e)}; }
 }
 function status(cfg) {
-  const p = pathsFor(cfg);
+  const p = canonicalUserPaths(cfg);
   const service = inspectService(p);
   const state = readState(p);
   const result = {...service, recent: state, logPath: p.log, ...(p.platform === 'linux' && readFile(p.marker) === null ? {installed: false} : {})};
   delete result.contents;
-  delete result.wrapper;
   if (cfg.json) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   else {
     process.stdout.write(`自动同步：${result.installed ? '已安装' : '未安装'}（${result.service}）\n`);
@@ -471,7 +536,11 @@ export function main(argv) {
   try {
     cfg = parseArgs(argv);
     if (cfg.help) { process.stdout.write(USAGE + '\n'); return 0; }
-    if (cfg.command === 'sync') return sync(cfg) ? 0 : 1;
+    if (cfg.command === 'sync') {
+      let p;
+      try { p = canonicalUserPaths(cfg); } catch (e) { return sync(cfg, pathsFor(cfg)) ? 0 : 1; }
+      return sync(cfg, p) ? 0 : 1;
+    }
     const result = cfg.command === 'status' ? status(cfg) : installOrRemove(cfg, cfg.command === 'install');
     if (cfg.command !== 'status') process.stdout.write(JSON.stringify(result) + '\n');
     return 0;

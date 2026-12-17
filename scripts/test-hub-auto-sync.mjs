@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN = path.join(ROOT, 'scripts', 'hub-auto-sync.mjs');
@@ -42,7 +42,7 @@ const parsed = (opts = {}) => JSON.parse(sync(opts));
 const head = (repo) => git(repo, ['rev-parse', 'HEAD']).stdout.trim();
 const aheadBehind = () => git(main, ['rev-list', '--left-right', '--count', 'HEAD...@{u}']).stdout.trim();
 const syncOut = (opts = {}) => { const r = cli(['sync'], opts); return r.stdout.trim(); };
-const logText = () => fs.readFileSync(path.join(local, 'hub-auto-sync.log'), 'utf8').trimEnd().split('\n');
+const logText = () => fs.readFileSync(path.join(local, 'hub-auto-sync.log'), 'utf8').trimEnd().split(/\r?\n/);
 function advance(repo, text) {
   const old = head(repo);
   write(path.join(repo, 'package.json'), JSON.stringify({version: text}) + '\n');
@@ -264,6 +264,82 @@ try {
     const bad = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'hub-maintenance.mjs'), 'reconcile', '--with-autosync'], {encoding: 'utf8'});
     assert.equal(bad.status, 1);
     assert.equal(typeof JSON.parse(cli(['status', '--json']).stdout).recent, 'object');
+    // 等价路径必须与仓库解析后的真实目录比较，不只做字符串前缀判断。
+    for (const repo of [main, path.join(main, '.git'), main + path.sep, path.join(main, 'missing', '..')]) {
+      for (const h of [repo, path.join(repo, 'a', 'b'), path.join(repo, '.agents')]) {
+        const r = spawnSync(process.execPath, [PLUGIN, 'status', '--json', '--repo', repo, '--home', h],
+          {cwd: tmp, env: env(h), encoding: 'utf8', windowsHide: true});
+        assert.equal(r.status, 1, `应拒绝状态目录 ${h} 位于仓库 ${repo}`);
+        assert.match(r.stderr, /状态目录 .*仓库.*内部/);
+        assert.equal(r.stdout, '');
+        assert.equal(fs.existsSync(path.join(repo, 'a')), false);
+      }
+    }
+    const separate = path.join(home, '..', path.basename(home) + '-sibling', '...');
+    assert.equal(cli(['status', '--json'], {h: separate}).stdout.length > 0, true);
+    assert.equal(fs.existsSync(separate), false);
+  });
+  check('08 状态目录拒绝仓库内解析（含符号链接），日志始终单行并截留最近 200 行', () => {
+    const linkedHome = path.join(tmp, 'linked-home');
+    const nested = path.join(main, 'nested-state');
+    fs.mkdirSync(path.join(linkedHome, '.agents'), {recursive: true});
+    fs.mkdirSync(nested, {recursive: true});
+    fs.symlinkSync(nested, path.join(linkedHome, '.agents', 'local'), process.platform === 'win32' ? 'junction' : 'dir');
+    for (const command of ['status', 'sync', 'install']) {
+      const r = cli([command, ...(command === 'install' ? ['--dry-run'] : [])], {h: linkedHome, ok: false});
+      assert.equal(r.status, 1, `${command}: ${r.stdout} ${r.stderr}`);
+      assert.match(r.stderr, /状态目录 .*仓库.*内部/);
+      assert.equal(r.stdout, '');
+    }
+    assert.deepEqual(fs.readdirSync(nested), []);
+    assert.equal(fs.readlinkSync(path.join(linkedHome, '.agents', 'local')).length > 0, true);
+
+    const log = path.join(local, 'hub-auto-sync.log');
+    // 进入隔离的 Git config 调用点，注入多行 stderr；所有写入与状态仅在新 home 下。
+    write(log, Array.from({length: 500}, (_, i) => `line-${i + 1}`).join('\r\n') + '\r\n');
+    const safeEnv = Object.fromEntries(['HOME', 'USERPROFILE', 'SystemRoot', 'windir', 'ComSpec', 'SYSTEMDRIVE']
+      .filter((k) => process.env[k] !== undefined).map((k) => [k, process.env[k]]));
+    safeEnv.PATH = [path.dirname(process.execPath), ...(process.env.PATH || '').split(path.delimiter)].join(path.delimiter);
+    const childScript = `import {main} from ${JSON.stringify(pathToFileURL(PLUGIN).href)}; process.exitCode=main(['sync','--quiet','--repo',${JSON.stringify(main)},'--home',${JSON.stringify(home)}]);`;
+    const injected = spawnSync(process.execPath, ['--input-type=module', '-e', childScript], {cwd: main, env: safeEnv, encoding: 'utf8', windowsHide: true});
+    assert.equal(injected.status, 0, injected.stderr);
+    assert.equal(injected.stdout, '');
+    const next = fs.readFileSync(log, 'utf8');
+    const lines = next.trimEnd().split(/\r?\n/);
+    assert.equal(lines.length, 200, '截留恰好最近 200 条');
+    assert.ok(lines[0].length > 0, '保留最后 200 行'); // 500 旧条 + 各次日志严格裁掉最旧的行。
+    assert.equal(/[\r\u2028\u2029]/.test(next), false);
+    assert.match(lines.at(-1), /\b(skipped-[a-z-]+|network-error|up-to-date|updated)\b/);
+  });
+  check('09 Windows 只规划 conhost --headless，不写 VBS，status 不指向旧包装', () => {
+    const h = path.join(tmp, 'win-home');
+    const probe = spawnSync(process.execPath, ['--input-type=module', '-e', [
+      `import fs from 'node:fs';`,
+      `import path from 'node:path';`,
+      `import {spawnSync} from 'node:child_process';`,
+      `import os from 'node:os';`,
+      `const p = ${JSON.stringify(PLUGIN)};`,
+      `const src = fs.readFileSync(p, 'utf8').replace(/process\\.platform\\b/g, "'win32'");`,
+      `const winPlugin = path.join(path.dirname(p), 'hub-auto-sync-win-test.mjs');`,
+      `fs.writeFileSync(winPlugin, src);`,
+      `try {`,
+      `const r = spawnSync(${JSON.stringify(process.execPath)}, [winPlugin, '--repo', ${JSON.stringify(main)}, '--home', ${JSON.stringify(h)}, 'install', '--dry-run', '--interval', '23'], {env: process.env});`,
+      `const plan = JSON.parse(r.stdout);`,
+      `const q = await import(${JSON.stringify(pathToFileURL(PLUGIN).href)});`,
+      `const paths = q.pathsFor({repo: ${JSON.stringify(main)}, home: ${JSON.stringify(h)}}, 'win32');`,
+      `if (!plan.commands[0].includes('schtasks') || !plan.commands[0].includes('conhost.exe') || !plan.commands[0].includes('--headless') || /vbs|wscript/i.test(plan.commands.join(' '))) throw new Error(plan.commands[0]);`,
+      `const osHome = process.env.SystemRoot || process.env.windir || 'C:\\\\Windows';`,
+      `const st = spawnSync(${JSON.stringify(process.execPath)}, [winPlugin, 'status', '--json', '--home', ${JSON.stringify(h)}], {env: process.env});`,
+      `if (st.status !== 0 || JSON.parse(st.stdout).path !== null) throw new Error('status before install: ' + st.stderr);`,
+      `fs.mkdirSync(paths.base, {recursive: true});`,
+      `fs.writeFileSync(paths.legacyVbs, 'legacy');`,
+      `const un = spawnSync(${JSON.stringify(process.execPath)}, [winPlugin, '--home', ${JSON.stringify(h)}, 'uninstall'], {env: process.env});`,
+      `if (un.status !== 0 || fs.existsSync(paths.legacyVbs)) throw new Error(un.stderr || JSON.stringify({code: un.status, legacy: fs.existsSync(paths.legacyVbs)}));`,
+      `console.log(JSON.stringify({ dryRun: plan.dryRun, createdVbs: !fs.existsSync(paths.legacyVbs), pathBeforeInstall: JSON.parse(st.stdout).path }));`,
+      `} finally { fs.unlinkSync(winPlugin); }`,
+    ].join('\n')], {cwd: tmp, env: env(h), encoding: 'utf8', windowsHide: true});
+    assert.equal(probe.status, 0, probe.stderr);
+    assert.deepEqual(JSON.parse(probe.stdout.trim()), {dryRun: true, createdVbs: true, pathBeforeInstall: null});
   });
   for (let i = 0; i < cases.length; i++) {
     const t = cases[i];
@@ -272,5 +348,5 @@ try {
   }
   if (!process.exitCode) process.stdout.write(`自动同步离线回归：${cases.length}/${cases.length} 通过\n`);
 } finally {
-  fs.rmSync(tmp, {recursive: true, force: true});
+  if (!process.env.HUB_AUTOSYNC_TEST_KEEP) fs.rmSync(tmp, {recursive: true, force: true});
 }
