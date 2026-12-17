@@ -1,8 +1,8 @@
 # 关键镜头 CG 判据与实测案例
 
 > 领域：image　权威等级：implementation（随实测更新，不作版本承诺）
-> 相关技能：`keyshot-pipeline`（管线入口与门禁）、`image-agent`（调用与验收）、`video-gen-agent`（下游）
-> 写作取向、硬约束、必写信息清单与正例在 [keyshot-pipeline 提示词撰写](../../../skills/keyshot-pipeline/references/prompt-writing.md)，本文只记**判据、例外与案例**。
+> 相关技能：`video-gen-agent/subskills/keyshot-pipeline`（管线入口与门禁）、`image-agent`（调用与验收）、`video-gen-agent`（下游）
+> 写作取向、硬约束、必写信息清单与正例在 [video-gen-agent/subskills/keyshot-pipeline 提示词撰写](../../../skills/video-gen-agent/subskills/keyshot-pipeline/references/prompt-writing.md)，本文只记**判据、例外与案例**。
 
 ## 一、取向（结论先写）
 

@@ -219,4 +219,4 @@ pwsh -NoProfile -File "$env:USERPROFILE\.agents\skills\blender-mcp\scripts\probe
 - image-agent（统一设计与生成）：先出参考图或概念图，再照它建模。
 - video-gen-agent：Blender 出定稿图或序列帧后交 H3 做动态；也可用 Blender 做镜头预演。
 - 抠像：需要透明背景素材时，Blender 出图后走本地 BiRefNet 抠像（见抠像与后处理领域地图）。
-- subagent-caller：让第二个 AI 审构图或检查导出模型是否达标。
+- 需要独立审构图或检查导出模型时，可派会话原生 `subagent`。

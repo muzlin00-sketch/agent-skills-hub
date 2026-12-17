@@ -13,6 +13,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN = path.join(ROOT, 'scripts', 'hub-auto-sync.mjs');
+const {isSupportedInterval, cronSchedule, unchangedCrontab} = await import(pathToFileURL(PLUGIN).href);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-auto-sync-test-'));
 const home = path.join(tmp, 'home');
 const bare = path.join(tmp, 'remote.git');
@@ -343,6 +344,135 @@ try {
     ].join('\n')], {cwd: tmp, env: env(h), encoding: 'utf8', windowsHide: true});
     assert.equal(probe.status, 0, probe.stderr);
     assert.deepEqual(JSON.parse(probe.stdout.trim()), {dryRun: true, createdVbs: true, pathBeforeInstall: null});
+  });
+  check('10 --interval 只接受能生成合法 cron 的值；cronSchedule 与标记块处理为纯函数', () => {
+    for (const n of [1, 23, 59, 60, 120, 1380, 1440]) assert.equal(isSupportedInterval(n), true, String(n));
+    for (const n of [0, -1, 61, 90, 1381, 1441, 2880, 1.5, NaN]) assert.equal(isSupportedInterval(n), false, String(n));
+    assert.equal(cronSchedule(23), '*/23 * * * *');
+    assert.equal(cronSchedule(59), '*/59 * * * *');
+    assert.equal(cronSchedule(60), '0 * * * *');
+    assert.equal(cronSchedule(120), '0 */2 * * *');
+    assert.equal(cronSchedule(1380), '0 */23 * * *');
+    assert.equal(cronSchedule(1440), '0 0 * * *');
+    for (const n of [1, 17, 59, 60, 120, 1380, 1440]) assert.equal(cronSchedule(n).split(' ').length, 5, `${n} 应为 5 字段 cron`);
+    for (const n of [61, 90, 1441, 2880]) assert.throws(() => cronSchedule(n), /--interval/);
+    const existing = '# keep me\n0 5 * * * /bin/true\n# BEGIN agent-skills-hub-autosync\n0 * * * * old\n# END agent-skills-hub-autosync\n# tail\n';
+    assert.equal(unchangedCrontab(existing), '# keep me\n0 5 * * * /bin/true\n# tail\n');
+    assert.equal(unchangedCrontab('0 5 * * * /bin/true\n'), '0 5 * * * /bin/true\n');
+    assert.throws(() => unchangedCrontab('# BEGIN agent-skills-hub-autosync\n0 * * * * x\n'), /标记不成对/);
+    assert.throws(() => unchangedCrontab('# BEGIN agent-skills-hub-autosync\n0 * * * * x\n# END agent-skills-hub-autosync\n'.repeat(2)), /占用/);
+    for (const bad of ['90', '1441', '61', '0', '-5', 'abc', '1.5', '2880']) {
+      const r = spawnSync(process.execPath, [PLUGIN, '--repo', main, '--home', path.join(tmp, 'bad-interval'), 'install', '--interval', bad, '--dry-run'], {env: env(home), encoding: 'utf8', windowsHide: true});
+      assert.equal(r.status, 1, `--interval ${bad} 应被拒绝`);
+      assert.match(r.stderr, /--interval 仅支持/);
+      assert.equal(r.stdout, '');
+    }
+    const okPlan = spawnSync(process.execPath, [PLUGIN, '--repo', main, '--home', path.join(tmp, 'good-interval'), 'install', '--interval', '1440', '--dry-run'], {env: env(home), encoding: 'utf8', windowsHide: true});
+    assert.equal(okPlan.status, 0, okPlan.stderr);
+  });
+  // 在临时目录复制脚本并替换平台与子进程依赖，离线走通 Linux/macOS 的安装器流程。
+  function patchedModule(name, platform) {
+    const dir = path.join(tmp, name);
+    fs.mkdirSync(path.join(dir, 'scripts'), {recursive: true});
+    const fake = path.join(dir, 'fake-child-process.mjs');
+    fs.writeFileSync(fake, [
+      `import {spawnSync as real} from 'node:child_process';`,
+      `import fs from 'node:fs';`,
+      `export function spawnSync(cmd, args = [], opts = {}) {`,
+      `  if (cmd === 'crontab') {`,
+      `    const file = process.env.FAKE_CRONTAB_FILE;`,
+      `    if (args[0] === '-l') {`,
+      `      if (!fs.existsSync(file)) return {status: 1, stdout: '', stderr: 'no crontab for user'};`,
+      `      return {status: 0, stdout: fs.readFileSync(file, 'utf8'), stderr: ''};`,
+      `    }`,
+      `    if (args[0] === '-') { fs.writeFileSync(file, opts.input ?? ''); return {status: 0, stdout: '', stderr: ''}; }`,
+      `    return {status: 1, stderr: 'unexpected crontab args'};`,
+      `  }`,
+      `  if (cmd === 'launchctl') return {status: 0, stdout: '', stderr: ''};`,
+      `  return real(cmd, args, opts);`,
+      `}`,
+    ].join('\n'));
+    let src = fs.readFileSync(PLUGIN, 'utf8').replace(/process\.platform\b/g, JSON.stringify(platform));
+    src = src.replace("from 'node:child_process'", `from ${JSON.stringify(pathToFileURL(fake).href)}`);
+    if (platform === 'darwin') src = src.replace(/process\.getuid\(\)/g, '0');
+    const out = path.join(dir, 'scripts', 'hub-auto-sync.mjs');
+    fs.writeFileSync(out, src);
+    return out;
+  }
+  check('11 Linux 假 crontab：install/uninstall 往返、重装幂等、卸载归档并不能失败', () => {
+    const tool = patchedModule('linux-tool', 'linux');
+    const h = path.join(tmp, 'linux-home');
+    const store = path.join(tmp, 'fake-crontab.txt');
+    fs.writeFileSync(store, '# keep before\n0 5 * * * /bin/true\n');
+    const e = env(h, {FAKE_CRONTAB_FILE: store});
+    const run = (...a) => spawnSync(process.execPath, [tool, ...a], {env: e, encoding: 'utf8', windowsHide: true});
+    let r = run('--repo', main, '--home', h, 'install', '--interval', '23');
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+    assert.equal(JSON.parse(r.stdout).changed, true);
+    let text = fs.readFileSync(store, 'utf8');
+    assert.match(text, /# keep before/);
+    assert.match(text, /0 5 \* \* \* \/bin\/true/);
+    assert.equal(text.split('\n').filter((l) => l === '# BEGIN agent-skills-hub-autosync').length, 1);
+    assert.match(text, /\*\/23 \* \* \* \* /);
+    const marker = path.join(h, '.agents', 'local', 'hub-auto-sync-cron.marker');
+    assert.equal(fs.readFileSync(marker, 'utf8').trim(), fs.realpathSync(main));
+    r = run('--repo', main, '--home', h, 'install', '--interval', '1440');
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+    text = fs.readFileSync(store, 'utf8');
+    assert.equal(text.split('\n').filter((l) => l === '# BEGIN agent-skills-hub-autosync').length, 1);
+    assert.match(text, /^0 0 \* \* \* /m);
+    // 卸载此前会在标记校验与归档保护处失败；现在应移除标记块、保留邻居并归档旧 crontab。
+    r = run('--home', h, 'uninstall');
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+    const out = JSON.parse(r.stdout);
+    assert.equal(out.changed, true);
+    assert.ok(out.archive && fs.existsSync(out.archive));
+    assert.match(fs.readFileSync(out.archive, 'utf8'), /BEGIN agent-skills-hub-autosync/);
+    text = fs.readFileSync(store, 'utf8');
+    assert.doesNotMatch(text, /agent-skills-hub-autosync/);
+    assert.match(text, /# keep before/);
+    assert.match(text, /0 5 \* \* \* \/bin\/true/);
+    assert.equal(fs.existsSync(marker), false);
+    r = run('--home', h, 'uninstall');
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+    assert.equal(JSON.parse(r.stdout).state, 'not-installed');
+  });
+  check('12 macOS 假 launchctl：install/uninstall 归档受保护的真实 plist 路径', () => {
+    const tool = patchedModule('darwin-tool', 'darwin');
+    const h = path.join(tmp, 'darwin-home');
+    const e = env(h, {FAKE_CRONTAB_FILE: path.join(tmp, 'unused-crontab.txt')});
+    const run = (...a) => spawnSync(process.execPath, [tool, ...a], {env: e, encoding: 'utf8', windowsHide: true});
+    let r = run('--repo', main, '--home', h, 'install', '--interval', '60');
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+    const plist = path.join(h, 'Library', 'LaunchAgents', 'com.agent-skills-hub.autosync.plist');
+    assert.ok(fs.existsSync(plist));
+    assert.match(fs.readFileSync(plist, 'utf8'), /<integer>3600<\/integer>/);
+    r = run('--home', h, 'uninstall');
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+    const out = JSON.parse(r.stdout);
+    assert.equal(out.changed, true);
+    assert.ok(out.archive && fs.existsSync(out.archive));
+    assert.match(fs.readFileSync(out.archive, 'utf8'), /<string>com\.agent-skills-hub\.autosync<\/string>/);
+  });
+  check('13 sync/status/install 拒绝状态目录包含仓库或其 .git（不能退回 pathsFor 绕过）', () => {
+    const nestedHome = path.join(tmp, 'nested-home');
+    const nestedBase = path.join(nestedHome, '.agents', 'local');
+    const nestedRepo = path.join(nestedBase, 'clone');
+    fs.mkdirSync(nestedBase, {recursive: true});
+    git(tmp, ['clone', '-q', bare, nestedRepo]);
+    for (const repo of [nestedRepo, path.join(nestedRepo, '.git')]) {
+      for (const command of ['sync', 'status', 'install']) {
+        const r = spawnSync(process.execPath, [PLUGIN, '--repo', repo, '--home', nestedHome, command, ...(command === 'install' ? ['--dry-run'] : [])],
+          {env: env(nestedHome), encoding: 'utf8', windowsHide: true});
+        assert.equal(r.status, 1, `${command} --repo ${repo} 应因状态目录包含仓库而失败：${r.stdout} ${r.stderr}`);
+        assert.match(r.stderr, /状态目录 .*(与仓库元数据重叠|位于仓库.*内部)/);
+        assert.equal(r.stdout, '');
+      }
+    }
+    assert.deepEqual(fs.readdirSync(nestedBase).sort(), ['clone']);
+    assert.equal(fs.existsSync(path.join(nestedBase, 'hub-auto-sync.state.json')), false);
+    assert.equal(fs.existsSync(path.join(nestedBase, 'hub-auto-sync.log')), false);
+    assert.equal(fs.existsSync(path.join(nestedBase, 'hub-auto-sync-cron.marker')), false);
   });
   for (let i = 0; i < cases.length; i++) {
     const t = cases[i];

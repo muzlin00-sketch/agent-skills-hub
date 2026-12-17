@@ -1,7 +1,7 @@
-# keyshot-pipeline 详细操作
+# video-gen-agent/subskills/keyshot-pipeline 详细操作
 
 - 资料等级：`implementation`（随当前实现与实测更新，不作版本承诺）。
-- 来源：[keyshot-pipeline 技能](../../../skills/keyshot-pipeline/SKILL.md)；判据、铁律与案例见[关键镜头 CG 判据与案例](关键镜头CG判据与案例.md)，提示词撰写与正例见[提示词撰写](../../../skills/keyshot-pipeline/references/prompt-writing.md)。
+- 来源：[video-gen-agent/subskills/keyshot-pipeline 技能](../../../skills/video-gen-agent/subskills/keyshot-pipeline/SKILL.md)；判据、铁律与案例见[关键镜头 CG 判据与案例](关键镜头CG判据与案例.md)，提示词撰写与正例见[提示词撰写](../../../skills/video-gen-agent/subskills/keyshot-pipeline/references/prompt-writing.md)。
 - 本文记阶段级操作细节与历史实测条件；项目专属参数（画风块、角色锁定清单、参考图路径）以项目设定库为准，不自动成为其他项目规范。
 
 ## 一、模型分工（当期口径，型号是示例）
@@ -60,7 +60,7 @@
 - 模型：人物为主与场景/道具统一用同一降维通道（当期示例 GRS `gpt-image-2-vip`），历史"按内容分派 banana/vip"的结论作历史记录保留，不再作为规则。
 - 参数：降维用 `imageSize` 档位（如 2K 高质量档），不是 quality 字段；比例传字符串由脚本按档位查像素表，不传裸分辨率参数。画风块用项目设定库唯一标准文本，不简写。
 - 空镜/无人物镜头：降维提示词按镜头类型分——有人物才带设定图 + 通用降维块；空镜/道具用专用块，明确"禁止出现人物/手部/人形轮廓"、不传任何设定图（实测：空镜误用含人物参考的通用块会脑补人物入镜）。
-- 提示词：按镜头撰写（硬约束由管线注入），必写信息、结构与接触判据与反模板条款见[提示词撰写](../../../skills/keyshot-pipeline/references/prompt-writing.md)与[判据与案例](关键镜头CG判据与案例.md)；工艺词（颗粒/纸纹/去毛孔/SSS/色块归纳）默认放【禁止】，不写进正面目标。
+- 提示词：按镜头撰写（硬约束由管线注入），必写信息、结构与接触判据与反模板条款见[提示词撰写](../../../skills/video-gen-agent/subskills/keyshot-pipeline/references/prompt-writing.md)与[判据与案例](关键镜头CG判据与案例.md)；工艺词（颗粒/纸纹/去毛孔/SSS/色块归纳）默认放【禁止】，不写进正面目标。
 - 入库：压到项目格式与体积上限（如 ≤5MB JPEG）后替换素材，旧版先备份。
 
 ## 六、门禁与止损
@@ -128,7 +128,7 @@
 
 ```powershell
 # 生成三阶段提示词
-node "$env:USERPROFILE\.agents\skills\keyshot-pipeline\scripts\build_keyshot_prompts.mjs" `
+node "$env:USERPROFILE\.agents\skills\video-gen-agent/subskills/keyshot-pipeline\scripts\build_keyshot_prompts.mjs" `
   --shot "镜头描述" --ref "角色定稿.png" --style "项目目标画风全文" --out "artifacts/keyshot/prompts"
 
 # 阶段一（构图）
@@ -141,6 +141,6 @@ node "$env:USERPROFILE\.agents\skills\image-agent\scripts\image_call.mjs" -m <�
 ## 十三、资源
 
 - [关键镜头 CG 判据与案例](关键镜头CG判据与案例.md)：取向、铁律、三阶段判据、带条件的实测经验、批量修复。
-- [提示词撰写](../../../skills/keyshot-pipeline/references/prompt-writing.md)：硬约束、必写信息清单、结构与接触判据、反模板条款与两个正例。
+- [提示词撰写](../../../skills/video-gen-agent/subskills/keyshot-pipeline/references/prompt-writing.md)：硬约束、必写信息清单、结构与接触判据、反模板条款与两个正例。
 - [提示词密度与画质副作用](提示词密度与画质副作用.md)：模板化的代价、简洁取向、工艺词反噬、方差代理。
 - [生图实测经验库](生图实测经验库.md)：模型分工矩阵、画风路线、UI 资产专项、翻车记录。

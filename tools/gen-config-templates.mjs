@@ -76,7 +76,7 @@ function placeholderText(def) {
 }
 
 function buildLocalExample(reg) {
-  const out = {$schema: './local.schema.json'};
+  const out = {};
   for (const def of reg.keys) {
     // 密钥与 workspace 无关的「环境变量专属」键不进本机配置示例：
     // secrets.* 永远不进；这里其余键都可落盘，保留结构便于人看着填。

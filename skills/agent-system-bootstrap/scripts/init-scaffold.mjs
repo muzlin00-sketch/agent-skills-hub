@@ -50,10 +50,9 @@ const EXTRA_SKILLS = [
   {name: 'architecture-first', md: 'skill-architecture-first-SKILL.md.tmpl', yaml: 'skill-architecture-first-openai.yaml.tmpl'},
   {name: 'registry-first', md: 'skill-registry-first-SKILL.md.tmpl', yaml: 'skill-registry-first-openai.yaml.tmpl'},
   {name: 'agent-decision-boundary', md: 'skill-agent-decision-boundary-SKILL.md.tmpl', yaml: 'skill-agent-decision-boundary-openai.yaml.tmpl'},
-  {name: 'subagent-collaboration', md: 'skill-subagent-collaboration-SKILL.md.tmpl', yaml: 'skill-subagent-collaboration-openai.yaml.tmpl'},
+  {name: 'subagent-dispatch', md: 'skill-subagent-dispatch-SKILL.md.tmpl', yaml: 'skill-subagent-dispatch-openai.yaml.tmpl'},
   {name: 'feature-review', md: 'skill-feature-review-SKILL.md.tmpl', yaml: 'skill-feature-review-openai.yaml.tmpl'},
-  {name: 'continuous-evolution', md: 'skill-continuous-evolution-SKILL.md.tmpl', yaml: 'skill-continuous-evolution-openai.yaml.tmpl'},
-  {name: 'package-distribution', md: 'skill-package-distribution-SKILL.md.tmpl', yaml: 'skill-package-distribution-openai.yaml.tmpl'},
+  {name: 'continuous-production', md: 'skill-continuous-production-SKILL.md.tmpl', yaml: 'skill-continuous-production-openai.yaml.tmpl'},
 ];
 /** 完整版内置的扩展知识文档（加上基础规范共 5 篇），与 EXTRA_SKILLS 同生同灭。 */
 const EXTRA_DOCS = [
@@ -68,10 +67,9 @@ const ARCH_ROUTES = [
   ['需求模糊、新增功能、架构调整、修重复出现的缺陷', 'skills/architecture-first/SKILL.md'],
   ['同一份清单在多处维护，或「加一个功能要改三处以上」', 'skills/registry-first/SKILL.md'],
   ['设计或调优大模型驱动的功能，提示词越写越长效果却没变好', 'skills/agent-decision-boundary/SKILL.md'],
-  ['任务可拆分、要并行推进，或多窗口同时改同一仓库', 'skills/subagent-collaboration/SKILL.md'],
+  ['任务可拆分、要并行推进，或多窗口同时改同一仓库', 'skills/subagent-dispatch/SKILL.md'],
   ['功能板块收口，需要一个独立视角审查一遍', 'skills/feature-review/SKILL.md'],
-  ['改动收尾清同步债，或被指出方法、流程有问题', 'skills/continuous-evolution/SKILL.md'],
-  ['交付第三方的分发包设计、安装器、校验与重新打包', 'skills/package-distribution/SKILL.md'],
+  ['改动收尾清同步债，或被指出方法、流程有问题', 'skills/continuous-production/SKILL.md'],
 ];
 function archRoutesBlock(minimal) {
   if (minimal) return '';

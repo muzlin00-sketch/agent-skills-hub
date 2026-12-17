@@ -28,7 +28,6 @@ import {fileURLToPath} from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..');
 const REGISTRY_FILE = path.join(REPO_ROOT, 'config', 'registry.json');
-const LOCAL_SCHEMA_FILE = path.join(REPO_ROOT, 'config', 'local.schema.json');
 const LEGACY_NAME = 'tool-paths.json';
 const LOCAL_NAME = 'local.json';
 const MIGRATE_HINT_ENV = 'AGENT_CONFIG_QUIET';
@@ -1025,4 +1024,4 @@ if (invokedDirectly) {
   }
 }
 
-export {REPO_ROOT, REGISTRY_FILE, LOCAL_SCHEMA_FILE, LOCAL_NAME, LEGACY_NAME, USAGE};
+export {REPO_ROOT, REGISTRY_FILE, LOCAL_NAME, LEGACY_NAME, USAGE};

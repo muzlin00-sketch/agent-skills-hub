@@ -17,6 +17,7 @@ const checks=[
  [process.execPath,['tools/tests/test-model-catalog.mjs']],
  [process.execPath,['tools/tests/test-image-call.mjs']],
  [process.execPath,['tools/tests/test-hy3d-call.mjs']],
+ [process.execPath,['tools/tests/test-credential-store.mjs']],
  [process.execPath,['skills/upstream-model-pricing/scripts/test_offline.mjs']],
  [process.execPath,['skills/host-detect/scripts/tests/device-identity.test.mjs']],
  [process.execPath,['scripts/test-link-agents.mjs']],

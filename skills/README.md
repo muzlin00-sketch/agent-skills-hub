@@ -2,7 +2,7 @@
 
 > 自动从各技能 SKILL.md 与 agents/openai.yaml 生成；名称、简介修改源文件后运行知识库生成器。
 
-技能是即时流程；详细知识查[知识库](../knowledge/知识库/README.md)。新建/更新技能先读[技能编写规范](./skill-authoring/SKILL.md)，首次使用先读[共享规则](../AGENTS.md)。共 50 项（只列共享技能：SKILL.md 标了 `metadata.visibility: private` 的本机私有技能不写入本目录）。
+技能是即时流程；详细知识查[知识库](../knowledge/知识库/README.md)。新建/更新技能先读[技能编写规范](./skill-authoring/SKILL.md)，首次使用先读[共享规则](../AGENTS.md)。共 46 项（只列共享技能：SKILL.md 标了 `metadata.visibility: private` 的本机私有技能不写入本目录）。
 
 | 技能名 | 标识符 | 用途 / 触发条件 | 入口位置 |
 |---|---|---|---|
@@ -16,7 +16,6 @@
 | [改动前置工序](<change-preflight/SKILL.md>) | `change-preflight` | 改动前置工序——动手改功能、修缺陷、调接口或数据契约前，先摸清触碰面、读既有文档、单推方案并锁清关键原话取舍与验收翻车底线。项目已有功能文档、守卫脚本或改动触及契约时使用；纯笔误或不影响契约的微调不适用。 | `change-preflight/SKILL.md` |
 | [编程客户端排障](<codex-debug/SKILL.md>) | `codex-debug` | 诊断 Codex 桌面版或 CLI 的配置、模型能力、第三方 API 与工具调用问题；适用于连接失败、模型不生效、配置解析错误或 GUI 与 CLI 行为不同。 | `codex-debug/SKILL.md` |
 | [交付与经验沉淀](<continuous-production/SKILL.md>) | `continuous-production` | 功能改完准备收尾或提交前，需要核对并同步受影响内容时使用；发现旧文档、技能或流程基线过期，或踩坑后要找根因、整理经验并防止复发时也使用。单处局部笔误不触发。 | `continuous-production/SKILL.md` |
-| [舞蹈动作迁移](<dance-motion-transfer/SKILL.md>) | `dance-motion-transfer` | 把真人舞蹈/动作视频迁移到指定角色与场景：源视频先转深度，切分重叠窗口，云端参考生成，动作匹配点拼接并接回原音轨。当用户给出参考舞蹈视频、要求"用某人物某场景做这个舞/动作"时使用。 | `dance-motion-transfer/SKILL.md` |
 | [文档口径校准](<doc-wording-calibration/SKILL.md>) | `doc-wording-calibration` | 起草或审阅技能、经验文档、设计规范时，校准能力断言、适用条件与相互矛盾的口径；重点处理缺少证据的绝对化表述，不自动扩展到普通对话、角色台词或所有写作任务。 | `doc-wording-calibration/SKILL.md` |
 | [抖音视频转写与对话分析](<douyin-video-analysis/SKILL.md>) | `douyin-video-analysis` | 用户发抖音链接（v.douyin.com 短链、douyin.com/video 长链）或整段分享文案，要求下载视频、扒出音轨、把说话内容转成文字、或分析视频里到底聊了什么时使用。只覆盖单条视频的下载与转写；图文笔记、需登录的私密作品、批量抓账号、需要说话人分离（区分谁在说）时不适用，按正文边界处理。 | `douyin-video-analysis/SKILL.md` |
 | [DSH 平台配置与重启](<dsh-platform/SKILL.md>) | `dsh-platform` | 配置 DSH（DeepSeek Harness）桌面版、跨设备同步自定义插件、调整 profile 补丁或 preset 人设、排查工具缺失、执行安全重启与自动回滚时使用。同步整个经验仓走 skill-sync。 | `dsh-platform/SKILL.md` |
@@ -26,8 +25,7 @@
 | [设备识别](<host-detect/SKILL.md>) | `host-detect` | 识别当前机器是哪台设备（开发 Mac / 开发主机 / 测试服 / 算力主机）、把「开发主机」这类名称解析成可连的地址与账号，以及把项目名解析成本机登记的项目根目录。跨机器执行命令、需要知道"我在哪台机上""目标机器怎么连"，或用户只说项目名要读项目文档时使用；不扫描网段，不凭别名、开放端口或目录名相似度推断身份与路径。 | `host-detect/SKILL.md` |
 | [体系维护](<hub-maintenance/SKILL.md>) | `hub-maintenance` | 在本机挂载、同步或修改 agent-skills-hub 自身时使用：新机器/新克隆接入、拉取或变基后自动装配技能与提示词入口、刷新生成物、登记外置第三方技能、恢复 git hooks 与全量对账；不用于具体业务任务，也不替代 skill-authoring / knowledge-library / skill-governance 的内容治理判据。 | `hub-maintenance/SKILL.md` |
 | [技能子代理（混元3D生成）](<hunyuan-3d/SKILL.md>) | `hunyuan-3d` | 腾讯云混元 3D（TokenHub Hy3D 3.6 等）异步生成技能子代理——用于单图或多视角图生 3D、文生 3D、白模与 PBR 纹理资产生成、任务续查及模型包（GLB/OBJ/FBX/STL/USDZ）下载。用户点名混元 3D / Hy3D / TokenHub 图生 3D，或需要生产级可调面数（最高 200 万面）与高分辨率贴图（2k/4k/8k）的独立 3D 模型生成时使用；Blender 视口内直接交互建模、材质编辑或场景摆放走 blender-mcp，普通 2D 出图走 image-agent。 | `hunyuan-3d/SKILL.md` |
-| [技能子代理（图片生成）](<image-agent/SKILL.md>) | `image-agent` | 图片生成技能子代理——用于模型选型、提示词编写、文生图、参考图引导修改和质量排查，调用本机已配置的 GRS 或 12AI 通道并下载素材；关键镜头多阶段生产转 keyshot-pipeline。 | `image-agent/SKILL.md` |
-| [关键镜头生产管线](<keyshot-pipeline/SKILL.md>) | `keyshot-pipeline` | 游戏关键镜头三阶段制作：构图、升维精修 CG、降维转项目目标画风，逐阶段评审、门禁与止损；降维必须以升维产物为底图，提示词按镜头撰写不套模板。用户要关键镜头 CG、剧情演出图、宣传图或跨画风迁移时使用；设定图制作另按项目设定流程。 | `keyshot-pipeline/SKILL.md` |
+| [技能子代理（图片生成）](<image-agent/SKILL.md>) | `image-agent` | 图片生成技能子代理——用于模型选型、提示词编写、文生图、参考图引导修改和质量排查，调用本机已配置的 GRS 或 12AI 通道并下载素材；关键镜头多阶段生产转 video-gen-agent/subskills/keyshot-pipeline。 | `image-agent/SKILL.md` |
 | [共享知识库](<knowledge-base/SKILL.md>) | `knowledge-base` | 只想浏览共享知识库的分类目录、快速找到资料归档入口，或从目录定位长文位置时使用。要检索具体条目、新增或修订知识、校验索引时走 `knowledge-library`。 | `knowledge-base/SKILL.md` |
 | [共享知识管理](<knowledge-library/SKILL.md>) | `knowledge-library` | 按需检索具体知识条目，新增或修订经验文档，拆分技能中的知识资料，归档来源或校验索引时使用。仅浏览分类目录、寻找归档入口或长文位置走 `knowledge-base`。 | `knowledge-library/SKILL.md` |
 | [非虚构长文写作](<longform-writing/SKILL.md>) | `longform-writing` | 非虚构长文写作——用户提出一个理论、想法、观点、判断，或要写文章、论文、长篇分析时用它。做法是把模糊想法交给强推理模型打磨成理论地基，再检索事实、写成故事化的正文、做结构审查、按反馈修订。覆盖「我有个理论想写」「帮我写篇文章」「把这个想法写成论文」「完善一下我的观点」这类请求。**虚构小说、剧本、故事创作不适用**——那类任务要的是人物、冲突、场景和节奏，不是论证、证据和可证伪性，套用本技能会把小说写成论文；短文案、纯改写、纯审稿不触发。 | `longform-writing/SKILL.md` |
@@ -39,18 +37,16 @@
 | [项目文档体系](<project-doc-system/SKILL.md>) | `project-doc-system` | 建立或维护项目的 AI 可读文档体系。新项目规划文档结构、往已有项目沉淀架构与踩坑约定、治理同一事实多处矛盾或并行编辑冲突时使用。单个 README 够用的小型工具或单处错字修正不适用。 | `project-doc-system/SKILL.md` |
 | [成稿整合](<prompt-rewriter/SKILL.md>) | `prompt-rewriter` | 成稿整合与提示词改写。用户要求修改提示词、分镜、剧情、文章或设定并整理为完整最终版时，合并当前有效约束、同步受影响内容，交付可供下游使用的成稿；保留有效参考标识，优先遵循用户指定的语言、格式和输出范围。 | `prompt-rewriter/SKILL.md` |
 | [注册表优先](<registry-first/SKILL.md>) | `registry-first` | 代码或资料里出现清单、枚举、选项、路由表，需要同一份数据在代码、提示词、文档多处重复维护，或有一长串按类型分支的 if/else 时使用，帮助收拢到单一数据源。普通架构设计走 `architecture-first`；单处局部判断不触发。 | `registry-first/SKILL.md` |
-| [科研宣传片分段制作](<research-film-production/SKILL.md>) | `research-film-production` | 把口播稿做成可投喂视频模型的分段描述与配图：字数核算、分段切点、自包含文档、关键画面配图、视觉风格母版锁定（如写实场景 × 意象化空间双轨）与模型迭代。用户要做宣传片、形象片、成果汇报片的分镜与素材时使用；纯剪辑、纯配乐、纯三维建模不适用。 | `research-film-production/SKILL.md` |
 | [范围纪律](<scope-discipline/SKILL.md>) | `scope-discipline` | 任务范围与最小模型纪律——聚焦完成当前任务必需的输入与改动，不脑补无关背景、不擅扩需求外功能；同时对改动触及的真实环境、代码引用与项目契约坚持实测核实。准备扩充结构、脑补跨仓关联或偏离主线时使用。 | `scope-discipline/SKILL.md` |
 | [Seed-VC 音色转换](<seed-vc/SKILL.md>) | `seed-vc` | 调用已部署的 Seed-VC 对现有录音换音色、语音转换、歌声转换和 V2 声纹/口音转换。用户提供源音频及参考音色，或询问本地变声模型状态时使用；不是文字转语音，不负责 ASR。先识别机器，仅在已安装 Seed-VC 的设备执行，不自动访问远端或安装模型。 | `seed-vc/SKILL.md` |
 | [技能编写规范](<skill-authoring/SKILL.md>) | `skill-authoring` | 编写或更新技能正文与元数据，迁移技能目录，合并整理技能或检查重复内容时使用。若要判定技能属于通用、本机适配还是项目专属，并决定仓库归属或隔离方式，先走 `skill-governance`。 | `skill-authoring/SKILL.md` |
 | [技能分类与治理](<skill-governance/SKILL.md>) | `skill-governance` | 新建技能前或审计技能库时，用于判定技能属于通用、本机适配还是项目专属，决定放进哪个仓库、安装到哪些机器，以及是否需要物理隔离。具体技能正文写法走 `skill-authoring`；跨机搬运走 `skill-sync`。 | `skill-governance/SKILL.md` |
 | [GitHub 经验仓同步](<skill-sync/SKILL.md>) | `skill-sync` | 在新设备接入经验仓、同步跨设备通用资产、日常提交经验更新或处理 Git 同步冲突时使用；覆盖技能、全局提示词、知识库、工具脚本及可移植的 DSH 插件与预设配置。不负责同步本机凭据、私人项目技能或公司内网与具体项目运维内容。 | `skill-sync/SKILL.md` |
 | [社会现象结构分析](<social-phenomenon-analysis/SKILL.md>) | `social-phenomenon-analysis` | 当同类行为因身份、地点或时间受到不同判定，或准入、晋升、保护与惩罚持续向某些群体倾斜时使用。适用于国家与地方制度、行业、组织、社区及具体冲突；把差异追溯到可核查的决定、规则、执行者与代价。 | `social-phenomenon-analysis/SKILL.md` |
-| [分镜转视频参考与提示词](<storyboard-to-video-prep/SKILL.md>) | `storyboard-to-video-prep` | 在已有导演分镜（动态线稿视频或分镜板）、角色/场景/道具设定与成品镜头参考图时，完成读镜分析、参考图筛选与预处理、导演级视频提示词编写及成片复核；同时适配「全能参考」「首尾帧」与「仅首帧」三类视频生成路线。纯文字脑暴写脚本、无分镜的自由文生视频，或真人舞蹈深度动作迁移（转 dance-motion-transfer）不适用。 | `storyboard-to-video-prep/SKILL.md` |
-| [子代理派发与观测](<subagent-dispatch/SKILL.md>) | `subagent-dispatch` | 准备派子代理、挑选多模型分工、并行调度或观察进度、处理失败重派时使用。DeepSeek 适合工程执行与常规验收，Gemini 适合面向人读的文稿、审美编辑与识图，GPT 适合严谨底稿与合规排障；Claude 仅在用户点名时使用。也用于安排侦察、实现、独立审查与主代理终验的协作流程。 | `subagent-dispatch/SKILL.md` |
+| [子代理派发与观测](<subagent-dispatch/SKILL.md>) | `subagent-dispatch` | 准备派子代理、挑选多模型分工、并行调度或观察进度、处理失败重派时使用。侦察、执行与常规验收优先选当前可用的高性价比执行模型；架构与方案设计、思路规划、关键取舍、疑难排障和关键审阅，优先选当前可用的强推理/设计型模型；文稿、审美与识图按专长挑。模型名只是示例，以当期配置与授权池实际可用模型为准。也用于安排侦察、实现、独立审查与主代理终验的协作流程。 | `subagent-dispatch/SKILL.md` |
 | [界面构建与质量](<ui-build/SKILL.md>) | `ui-build` | 做网页、前端页面或组件、落地页、海报、封面、logo、PPT、PDF / 简历排版、图标等界面或视觉产出时使用；觉得页面太丑、模板感重或有明显 AI 味，需要重新设计或改版时也使用。纯 AI 出图转 `image-agent`，界面文案编写或审校转 `product-copywriting`。 | `ui-build/SKILL.md` |
 | [上游模型人民币计价](<upstream-model-pricing/SKILL.md>) | `upstream-model-pricing` | 当需要查询、拉取、核对或对比 12AI / GRS 等上游 AI 中转平台的实时在售模型型号、本账号分组开通情况、真实人民币价格（含 billing_expr 阶梯表达式、分组倍率、按次计费与 GRS credits 折算），或做上架前真调探活时使用。也用于把上游价换算成下游业务报价前的成本核对。不适用于具体业务项目后台的私有积分定价写入，也不适用于本地 GPU 模型的部署与推理成本核算。 | `upstream-model-pricing/SKILL.md` |
-| [技能子代理（视频生成）](<video-gen-agent/SKILL.md>) | `video-gen-agent` | 视频生成技能子代理——负责视频生成、提示词、采样参数、超分与质量检查；用于文生视频、图片或首尾帧转视频及多参考生成，按当前通道能力、授权与项目输出要求选择云端或本机路线。 | `video-gen-agent/SKILL.md` |
+| [技能子代理（视频生成）](<video-gen-agent/SKILL.md>) | `video-gen-agent` | 统一处理视频生成与相邻的视频内容制作任务，包括文生/图生/首尾帧/多参考生成、现有分镜转视频、真人动作迁移、口播宣传片分段设计，以及游戏关键镜头制作。按素材与交付目标路由到对应子技能，再按可用能力选择云端或本机调用通道。纯视频分析/转写走 douyin-video-analysis，独立音频制作走 ai-audio-video-deploy 或 voice 技能，3D 资产与抠像分别走 hunyuan-3d、matting-quick-call。 | `video-gen-agent/SKILL.md` |
 | [配音指导](<voice-direction/SKILL.md>) | `voice-direction` | 角色配音与语音情绪指导：任何文字转语音任务（平台配音、宣传片旁白、批量台词）动手前都要先用本技能定参考音、情绪方向与控制方式（文本描述或八维情绪向量），再提交；以试听为主、结合音高起伏语速及 ASR 证据复核。需要选参考、调情绪参数或判断配音是否贴合语境时使用；实际调用与排障见本文下方命令。 | `voice-direction/SKILL.md` |
 | [语音 API 与本机调用](<voice-quick-call/SKILL.md>) | `voice-quick-call` | 语音调用与批量生产。若目标是某个业务平台，配音必须走该平台自己的配音接口（与前端配音页同一接口，端点与鉴权见该平台项目正本）；本技能 worker 只用于无平台接入的独立音频生产，默认走已配置的远程推理节点（按本机配置 endpoints.* 解析），不可达时回退本机；提供克隆音色、语音转写（默认远程节点，可回退本机）、参考音构建、音频分析和本机 worker 管理。用于单句与批量配音、转写和语音排障。 | `voice-quick-call/SKILL.md` |
 | [公开搜索备用通道](<web-research-free/SKILL.md>) | `web-research-free` | 原生联网搜索不可用时，使用无需 API key 的 DuckDuckGo Lite 与 GitHub 公开仓库、问题和用户检索；用于低频资料查找与备用搜索，不保证网站始终可达。 | `web-research-free/SKILL.md` |

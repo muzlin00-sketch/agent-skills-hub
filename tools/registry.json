@@ -59,7 +59,7 @@
     {
       "id": "build-keyshot-prompts",
       "title": "关键镜头三阶段提示词生成",
-      "path": "skills/keyshot-pipeline/scripts/build_keyshot_prompts.mjs",
+      "path": "skills/video-gen-agent/subskills/keyshot-pipeline/scripts/build_keyshot_prompts.mjs",
       "runtime": "node",
       "platforms": [
         "windows",
@@ -67,7 +67,7 @@
         "linux"
       ],
       "skills": [
-        "keyshot-pipeline"
+        "video-gen-agent"
       ],
       "mode": [
         "write-local"
@@ -300,7 +300,7 @@
       ],
       "skills": [
         "image-agent",
-        "keyshot-pipeline"
+        "video-gen-agent"
       ],
       "mode": [
         "network",
@@ -718,6 +718,11 @@
       "id": "test-private-bundle",
       "path": "tools/tests/test-private-bundle.mjs",
       "notes": "私有资产压缩包离线导入/导出与篡改哈希拦截回归。"
+    },
+    {
+      "id": "test-credential-store",
+      "path": "tools/tests/test-credential-store.mjs",
+      "notes": "DPAPI 凭据库元数据投影回归：env 只保留 ENVS、purpose 兜底、不落密钥值。"
     },
     {
       "id": "test-model-catalog",

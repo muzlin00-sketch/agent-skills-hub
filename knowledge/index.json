@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "note": "跨领域资料库唯一机器索引。人类入口 README.md 由 tools/gen-readme.mjs 从本文件生成，不要手工改 README。path 一律相对 ~/.agents，用正斜杠；仓库外文件用 external://<root>/<相对路径>，root 映射写在各自机器的 `~/.agents/config/local.json` 的 roots.<name>。每条资料包含 summary（中文用途简述）和 role（navigation/current/reference/history/project）用于导航分组；新增资料必须登记（tools/check.mjs 会报未登记文件）。",
   "kinds": {
     "method": "跨项目方法论（怎么做）",
@@ -35,7 +35,6 @@
       ],
       "supersedes": null,
       "related_skills": [
-        "storyboard-to-video-prep",
         "video-gen-agent"
       ],
       "source": "local",
@@ -284,7 +283,7 @@
       "title": "关键镜头 CG 管线详细操作指南",
       "path": "knowledge/知识库/内容制作类/keyshot-pipeline-详细操作.md",
       "scope": "skill",
-      "owner": "local",
+      "owner": "video-gen-agent",
       "status": "active",
       "authority": "implementation",
       "updated": "2026-12-16",
@@ -293,10 +292,11 @@
       ],
       "supersedes": null,
       "related_skills": [
-        "skill-authoring"
+        "video-gen-agent",
+        "image-agent"
       ],
       "source": "session",
-      "summary": "关键镜头 CG 管线的阶段级操作手册：模型分工（当期示例）、资产分析与参考图纪律、构图/升维/降维各阶段操作（提示词按镜头撰写）、降维底图硬约束、门禁与止损、连续画面派生、母版先行、统一空间站位、棋盘立绘、九宫格与评审经验。",
+      "summary": "关键镜头 CG 管线的详细操作参考：构图、升维、转目标画风、门禁、母版、空间站位、九宫格与实测经验；流程入口见 video-gen-agent 的关键镜头制作子技能。",
       "role": "reference"
     },
     {
@@ -306,7 +306,7 @@
       "title": "关键镜头 CG 判据与案例（三阶段判据 / 例外 / 母版与空间站位 / 实测经验）",
       "path": "knowledge/知识库/内容制作类/关键镜头CG判据与案例.md",
       "scope": "skill",
-      "owner": "keyshot-pipeline",
+      "owner": "video-gen-agent",
       "status": "active",
       "authority": "implementation",
       "updated": "2026-12-16",
@@ -320,13 +320,12 @@
       ],
       "supersedes": null,
       "related_skills": [
-        "keyshot-pipeline",
-        "image-agent",
-        "video-gen-agent"
+        "video-gen-agent",
+        "image-agent"
       ],
       "source": "existing-skill",
       "category": "内容制作类",
-      "summary": "关键镜头 CG 的判据页：提示词按镜头撰写不套模板、三阶段判据与例外（升维/降维/文字静物）、降维必须以升维产物为底图、门禁不依赖单一判官（判官走原生 subagent（按授权池选模型）、换型号即换度量衡须重算基线）、母版先行与统一空间站位、带条件的实测经验与存量图批量修复；撰写指南在 keyshot-pipeline/references/prompt-writing.md。",
+      "summary": "关键镜头 CG 判据与案例：三阶段选择、例外、母版与空间站位、实测经验；流程与提示词撰写入口见 video-gen-agent 的关键镜头制作子技能。",
       "role": "reference"
     },
     {
@@ -452,7 +451,7 @@
       "supersedes": null,
       "related_skills": [
         "image-agent",
-        "keyshot-pipeline"
+        "video-gen-agent"
       ],
       "source": "migrated",
       "category": "内容制作类",
@@ -557,7 +556,7 @@
       "supersedes": null,
       "related_skills": [
         "image-agent",
-        "keyshot-pipeline"
+        "video-gen-agent"
       ],
       "source": "existing-skill",
       "category": "内容制作类",
@@ -612,7 +611,7 @@
       "supersedes": null,
       "related_skills": [
         "image-agent",
-        "keyshot-pipeline"
+        "video-gen-agent"
       ],
       "source": "existing-skill",
       "category": "内容制作类",
@@ -627,7 +626,7 @@
       "title": "科研宣传片分段制作（字数核算 → 分段切点 → 自包含文档 → 配图路径 → 模型选型）",
       "path": "knowledge/知识库/内容制作类/科研宣传片分段制作.md",
       "scope": "shared",
-      "owner": "research-film-production",
+      "owner": "video-gen-agent",
       "status": "active",
       "authority": "implementation",
       "updated": "2026-11-21",
@@ -643,9 +642,8 @@
       ],
       "supersedes": null,
       "related_skills": [
-        "research-film-production",
-        "image-agent",
         "video-gen-agent",
+        "image-agent",
         "subagent-dispatch"
       ],
       "source": "session",
@@ -700,7 +698,6 @@
       ],
       "supersedes": null,
       "related_skills": [
-        "storyboard-to-video-prep",
         "video-gen-agent"
       ],
       "source": "existing-skill",
@@ -1356,7 +1353,6 @@
       "related_skills": [
         "video-gen-agent",
         "image-agent",
-        "keyshot-pipeline",
         "writing-review",
         "voice-direction",
         "blender-mcp",
@@ -1590,7 +1586,7 @@
       "related_skills": [
         "feature-review",
         "image-agent",
-        "keyshot-pipeline",
+        "video-gen-agent",
         "writing-review"
       ],
       "source": "session",
@@ -1617,7 +1613,7 @@
       ],
       "supersedes": null,
       "related_skills": [
-        "keyshot-pipeline",
+        "video-gen-agent",
         "image-agent"
       ],
       "source": "session",
@@ -1646,7 +1642,7 @@
       "supersedes": null,
       "related_skills": [
         "image-agent",
-        "keyshot-pipeline"
+        "video-gen-agent"
       ],
       "source": "session",
       "category": "内容制作类",
@@ -1674,7 +1670,6 @@
       "supersedes": null,
       "related_skills": [
         "video-gen-agent",
-        "keyshot-pipeline",
         "writing-review"
       ],
       "source": "session",
@@ -1796,7 +1791,6 @@
       "related_skills": [
         "image-agent",
         "video-gen-agent",
-        "keyshot-pipeline",
         "upstream-model-pricing"
       ],
       "source": "2026-12-07 联网实测（网页入口可达）+ config/registry.json endpoints.*",
@@ -1837,13 +1831,13 @@
       "id": "video.spec.parameters",
       "domain": "video",
       "kind": "spec",
-      "title": "视频生成参数（本机采样基线 / Turbo LoRA / 加速链；云端通道协议与脚本参数）",
+      "title": "视频生成参数（本机采样、Turbo LoRA、加速链与资源排障）",
       "path": "knowledge/知识库/内容制作类/视频生成参数.md",
       "scope": "skill",
       "owner": "video-gen-agent",
       "status": "active",
       "authority": "implementation",
-      "updated": "2026-12-14",
+      "updated": "2026-12-17",
       "tags": [
         "视频参数",
         "采样",
@@ -1856,7 +1850,7 @@
       ],
       "source": "existing-skill",
       "category": "内容制作类",
-      "summary": "本机通道采样参数与云端通道调用协议：分辨率战略、采样基线（res_multistep 21 点 / 20 步）、Turbo LoRA 档、加速链（cu130 决定性提速）、显存与量化、避坑、本机栈与 h3_call.mjs；第 10 节为 GRS/12AI 的通道协议、比例与素材传法、prompt 字符上限、seed 可控项、续查与实测耗时。型号规格转《视频模型能力目录》，通道顺位与在售状态转领域地图与 upstream-model-pricing。",
+      "summary": "MiniMax H3 本机采样与环境参考：分辨率战略、res_multistep 与 Turbo LoRA、加速链、显存和量化历史；云端协议转调用方法子技能，FlashVSR 权重缺失状态与超分路线见视频超分与成品归档。",
       "role": "reference"
     },
     {
@@ -1870,16 +1864,16 @@
       "owner": "local",
       "status": "active",
       "authority": "implementation",
-      "updated": "2026-12-14",
+      "updated": "2026-12-17",
       "tags": [
         "内容制作类"
       ],
       "supersedes": null,
       "related_skills": [
-        "skill-authoring"
+        "video-gen-agent"
       ],
       "source": "session",
-      "summary": "视频生成代理详细操作指南：选路（先按任务形态定模式与硬需求，再查能力目录与通道实时目录选型号）、通道职责与边界、中断续查、云端 GRS/12AI 协议与脚本参数、多镜头 PV 长段策略、动作迁移与长片拼接、本机部署与排障；型号规格统一转《视频模型能力目录》，在售与开通状态转 upstream-model-pricing。",
+      "summary": "视频生成实现与制作经验参考：当前脚本与协议入口转到 video-gen-agent 的调用方法子技能；保留多镜头 PV、真人动作迁移和本机 ComfyUI 的历史实测及排障经验。",
       "role": "reference"
     },
     {
@@ -1892,7 +1886,7 @@
       "owner": "video-gen-agent",
       "status": "active",
       "authority": "canonical",
-      "updated": "2026-12-14",
+      "updated": "2026-12-17",
       "tags": [
         "视频生成",
         "领域地图",
@@ -1901,12 +1895,11 @@
       "supersedes": null,
       "related_skills": [
         "video-gen-agent",
-        "keyshot-pipeline",
         "upstream-model-pricing"
       ],
       "source": "migrated",
       "category": "内容制作类",
-      "summary": "视频生成领域地图：按「选模型 / 查能力 → 选通道 / 选模式 / 定采样 / 写提示词 / 放大超分 / 出片质检」分流到技能与文档，给出管线视角（关键镜头图 → 选模式 → 按镜头/段落写提示词 → 采样 → 放大 → 抽帧质检 → 归档）与跨项目铁律（提示词按镜头写不套模板、一次只动一个变量、优先升级运行时、出片必抽帧质检）；通道选路为「云端优先 + 按任务能力需求与实时目录选型」，型号能力转《视频模型能力目录》，价格与开通状态转 upstream-model-pricing。",
+      "summary": "视频生成领域路由页：把任务分流到统一 video-gen-agent 技能、其制作子技能和 GRS/12AI/本机 ComfyUI 调用方法；型号能力、实时可用性、参数与超分分别指向各自权威资料。",
       "role": "navigation"
     },
     {

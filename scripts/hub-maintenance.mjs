@@ -45,7 +45,8 @@ const HOOK_NAMES = ['pre-push', 'post-merge', 'post-checkout', 'post-rewrite'];
 const USAGE = `用法：
   node scripts/hub-maintenance.mjs mount [--with-autosync] [--interval <分钟>] [--quiet] [--no-verify]
       新机器/新克隆接入：把本机 core.hooksPath 接到 .githooks，再执行对账；
-      --with-autosync 同时注册用户级定时快进同步（默认每 60 分钟，绝不自动 push）。
+      --with-autosync 同时注册用户级定时快进同步（默认每 60 分钟，绝不自动 push）；
+      --interval 仅取 1–59，或 60 的整数倍且不超过 1440（保证 Linux cron 周期合法）。
   node scripts/hub-maintenance.mjs reconcile [--quiet] [--no-verify]
       自动对账：提示词入口、技能链接、README、配置模板、外置登记校验；
       默认最后运行 tools/skill-governance.mjs verify。--no-verify 供钩子与离线测试使用。
@@ -73,6 +74,10 @@ function parseArgs(argv) {
       if (flags.interval !== null) return {error: '--interval 重复出现'};
       const value = a === '--interval' ? argv[++i] : a.slice('--interval='.length);
       if (!/^[1-9][0-9]*$/.test(value || '')) return {error: '--interval 需要正整数分钟'};
+      const minutes = Number(value);
+      if (!Number.isSafeInteger(minutes) || !(minutes < 60 || (minutes <= 1440 && minutes % 60 === 0))) {
+        return {error: '--interval 仅支持 1–59 分钟，或 60 的整数倍且不超过 1440 分钟'};
+      }
       flags.interval = value;
     }
     else if (a === '--path' || a.startsWith('--path=')) {

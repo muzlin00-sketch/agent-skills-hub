@@ -92,7 +92,7 @@ description: AI 分镜生产与评级：把剧本转成分镜表、按五级叠�
 
 ## 边界
 
-本技能只管分镜的生成、评级与筛选；剧本正文的创作与审阅走 [narrative-pipeline](../../../skills/narrative-pipeline/SKILL.md)、整片制作流程见 [AIGC 镜头制作](AIGC镜头制作.md)、关键镜头的跨画风三阶段走 [keyshot-pipeline](../../../skills/keyshot-pipeline/SKILL.md)，各自的规则不在这里复述。
+本技能只管分镜的生成、评级与筛选；剧本正文的创作与审阅走 [narrative-pipeline](../../../skills/narrative-pipeline/SKILL.md)、整片制作流程见 [AIGC 镜头制作](AIGC镜头制作.md)、关键镜头的跨画风三阶段走 [video-gen-agent/subskills/keyshot-pipeline](../../../skills/video-gen-agent/subskills/keyshot-pipeline/SKILL.md)，各自的规则不在这里复述。
 
 ## 资料
 

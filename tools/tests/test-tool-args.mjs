@@ -72,7 +72,7 @@ expect('batch_tts 未知参数', [`${V}/batch_tts.mjs`, '--bogus'], {code: 1, ma
 expect('batch_tts 缺文件可读报错', [`${V}/batch_tts.mjs`, '__no_such_jobs__.json'], {code: 1, match: /无法读取任务 JSON/});
 expect('tts --help', [`${V}/tts.mjs`, '--help'], {code: 0, match: /用法/});
 expect('voice --help', [`${V}/voice.mjs`, '--help'], {code: 0, match: /用法/});
-expect('build_keyshot_prompts --help', ['skills/keyshot-pipeline/scripts/build_keyshot_prompts.mjs', '--help'], {code: 0, match: /用法/});
+expect('build_keyshot_prompts --help', ['skills/video-gen-agent/subskills/keyshot-pipeline/scripts/build_keyshot_prompts.mjs', '--help'], {code: 0, match: /用法/});
 
 let failed = 0;
 for (const c of cases) {

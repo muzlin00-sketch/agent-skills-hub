@@ -16,7 +16,7 @@ const NAME = 'agent-system-bootstrap';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = path.resolve(HERE, '..');
 const SKILLS = ['skill-authoring', 'project-doc-system', 'architecture-first', 'registry-first',
-  'agent-decision-boundary', 'subagent-collaboration', 'feature-review', 'continuous-evolution', 'package-distribution'];
+  'agent-decision-boundary', 'subagent-dispatch', 'feature-review', 'continuous-production'];
 const SPECS = ['记忆分层与编写取向.md', '项目文档体系规范.md', '工程设计与同类根治指南.md', '多代理委托、异源盲审与并发纪律.md', '分发包设计与安装器规范.md'];
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
 const realOrNearest = p => {
@@ -88,7 +88,7 @@ function collectTemplate() {
   const files = [], missing = [];
   const add = (rel, body) => { if (body == null) missing.push(rel); else files.push({rel: `${NAME}/${rel}`, body}); };
   add('SKILL.md', isFile(path.join(TEMPLATE, 'SKILL.md')) ? fs.readFileSync(path.join(TEMPLATE, 'SKILL.md')) : null);
-  for (const rel of ['agents', 'references', 'scripts', 'templates', '.claude-plugin', '.codex-plugin', '.cursor-plugin']) {
+  for (const rel of ['agents', 'references', 'scripts', 'templates']) {
     const p = path.join(TEMPLATE, rel);
     if (!fs.existsSync(p) || !fs.statSync(p).isDirectory()) { missing.push(`${rel}/`); continue; }
     for (const f of walk(TEMPLATE, rel)) add(f, fs.readFileSync(path.join(TEMPLATE, ...f.split('/'))));

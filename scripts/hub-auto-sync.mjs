@@ -34,7 +34,8 @@ const USAGE = `用法：
   node scripts/hub-auto-sync.mjs sync [--quiet] [--repo <dir>] [--home <dir>]
        干净且仅落后时执行 git fetch（30 秒超时）与 merge --ff-only @{u}；不 push、不覆盖脏现场。
   node scripts/hub-auto-sync.mjs install [--interval <分钟>] [--dry-run] [--repo <dir>] [--home <dir>]
-       注册用户级静默定时任务（默认每 60 分钟）：macOS LaunchAgent / Windows 计划任务（conhost --headless）/ Linux crontab。
+       注册用户级静默定时任务（默认每 60 分钟；--interval 仅取 1–59，或 60 的整数倍且不超过 1440，
+       以保证 Linux cron 也合法）：macOS LaunchAgent / Windows 计划任务（conhost --headless）/ Linux crontab。
   node scripts/hub-auto-sync.mjs uninstall [--dry-run] [--home <dir>]
        卸载本定时任务，归档安装器生成的文件（不修改 crontab 中其他条目）；Windows 同时清理旧 VBS 包装。
   node scripts/hub-auto-sync.mjs status [--json] [--home <dir>]
@@ -104,13 +105,31 @@ export function parseArgs(argv) {
   if (seen.has('--repo') && (typeof cfg.repo !== 'string' || !cfg.repo.trim())) throw new UsageError('--repo 需要非空目录');
   if (seen.has('--interval')) {
     cfg.interval = /^[1-9][0-9]*$/.test(cfg.interval) ? Number(cfg.interval) : NaN;
-    if (!Number.isSafeInteger(cfg.interval)) throw new UsageError('--interval 必须是正整数（分钟）');
+    if (!Number.isSafeInteger(cfg.interval) || !isSupportedInterval(cfg.interval)) {
+      throw new UsageError('--interval 仅支持 1–59 分钟，或 60 的整数倍且不超过 1440 分钟（保证 cron 周期合法）');
+    }
   }
   if (seen.has('--timeout')) {
     cfg.timeout = /^[1-9][0-9]*$/.test(cfg.timeout) ? Number(cfg.timeout) : NaN;
     if (!Number.isSafeInteger(cfg.timeout) || cfg.timeout > 2_147_483_647) throw new UsageError('--timeout 必须是整数毫秒（至少 1）');
   }
   return cfg;
+}
+
+/** --interval 的合法取值：1–59 任意分钟；60–1440 之间仅接受 60 的整数倍。 */
+export function isSupportedInterval(minutes) {
+  if (!Number.isSafeInteger(minutes) || minutes < 1) return false;
+  if (minutes < 60) return true;
+  return minutes <= 1440 && minutes % 60 === 0;
+}
+
+/** 由合法分钟数生成 5 字段 cron 周期；不理解的值直接拒绝，绝不拼出非法表达式。 */
+export function cronSchedule(minutes) {
+  if (!isSupportedInterval(minutes)) throw new UsageError('--interval 仅支持 1–59 分钟，或 60 的整数倍且不超过 1440 分钟');
+  if (minutes < 60) return `*/${minutes} * * * *`;
+  if (minutes === 1440) return '0 0 * * *';
+  const hours = minutes / 60;
+  return hours === 1 ? '0 * * * *' : `0 */${hours} * * *`;
 }
 
 function git(repo, args, {timeout = DEFAULT_TIMEOUT, ...opts} = {}) {
@@ -183,7 +202,7 @@ function canonicalUserPaths(cfg, platform = process.platform) {
   if (b !== null) {
     // 含仓库或其 .git 位于状态目录内部，不能把调用方的路径换成仓库外的别名。
     for (const repo of [p.repo, path.join(p.repo, '.git')]) {
-      const known = fs.existsSync(repo) ? requireExistingDir(repo, '仓库目录') : withResolvedTail(repo, '');
+      const known = withResolvedTail(repo, '');
       const rel = path.relative(b, known);
       if (rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel))) {
         throw new UsageError(`状态目录 ${p.base} 与仓库元数据重叠；请用 --home 指定仓库外目录`);
@@ -222,14 +241,25 @@ function writeAtomic(file, text, mode = 0o600) {
 }
 function archiveOwned({name, contents, protect, backupRoot}) {
   if (contents === null) return null;
-  // 只归档安装器自己的任务或 crontab 正文；不跟随链接，也不移动用户配置。
+  // 只归档安装器自己的任务或 crontab 正文；protect 是当前任务文件或安装记录（普通文件），
+  // 校验其真实路径不与归档目标重合，防止把归档写到正在使用的配置上。
+  if (!fs.existsSync(backupRoot)) fs.mkdirSync(backupRoot, {recursive: true, mode: 0o700});
   const target = requireRealDir(backupRoot, '归档根目录');
-  const known = new Set([abs(protect), requireRealDir(protect, '受保护的配置路径')]);
+  const known = new Set([abs(protect), resolveExistingPath(protect, '受保护的配置路径')]);
   const destination = path.join(target, `${stamp().replace(/[:.]/g, '-')}-${name}`);
-  if (known.has(abs(destination)) || known.has(abs(path.dirname(destination)))) throw new Error('归档路径与当前配置或仓库重合，拒绝覆盖');
+  if (known.has(abs(destination)) || known.has(abs(path.dirname(destination))) || fs.existsSync(destination)) {
+    throw new Error('归档路径与当前配置或已有文件重合，拒绝覆盖');
+  }
   fs.mkdirSync(target, {recursive: true});
   writeAtomic(destination, contents);
   return destination;
+}
+
+// 解析一个已存在的文件或目录到真实路径（归档保护对象可能是 LaunchAgent plist 或安装标记文件）。
+function resolveExistingPath(p, label) {
+  try { fs.statSync(p); } catch { throw new UsageError(`${label}不存在：${p}`); }
+  try { return fs.realpathSync.native ? fs.realpathSync.native(p) : fs.realpathSync(p); }
+  catch { return abs(p); }
 }
 
 function inspectService(p) {
@@ -279,25 +309,25 @@ function planService(p, {repo, interval}) {
   }
   if (p.platform !== 'linux') throw new UsageError(`不支持在此平台 ${p.platform} 注册定时任务`);
   const command = `cd ${quote(repo)} && ${quote(process.execPath)} ${quote(sync)} sync --quiet --home ${quote(p.home)}`;
-  const frequency = interval < 60 ? `*/${interval} * * * *` : `0 */${interval / 60} * * * *`;
+  const frequency = cronSchedule(interval);
   const block = `${CRON_BEGIN}\n${frequency} ${command}\n${CRON_END}\n`;
   const old = spawnSync('crontab', ['-l'], {encoding: 'utf8', timeout: 5_000, windowsHide: true});
   if (old.error || (!ok(old) && !/no crontab/i.test(`${old.stderr}\n${old.stdout}`))) {
     throw new Error(`无法读取 crontab：${old.error?.message || reasonText(old.stderr)}`);
   }
   const existing = ok(old) ? old.stdout : '';
-  const kept = unchangedCrontab(existing, {});
+  const kept = unchangedCrontab(existing);
   return {path: 'user-crontab', file: `${kept.trimEnd() ? kept.replace(/\s*$/, '\n') : ''}${block}`, commands: [['crontab', ['-']]], runtimeCommands: []};
 }
 
 // Linux 的定时任务由安装器拥有；保留所有相邻条目，发现标记异常则拒绝重写。
-function unchangedCrontab(existing, p) {
+export function unchangedCrontab(existing) {
   const lines = existing.replace(/\r\n?/g, '\n').split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
   const trim = (l) => l.endsWith('\r') ? l.slice(0, -1) : l;
   const begin = lines.map(trim).filter((l) => l === CRON_BEGIN);
   const end = lines.map(trim).filter((l) => l === CRON_END);
-  if (begin.length !== end.length || begin.length > 1 || (p.ownsCrontab === false && begin.length)) {
+  if (begin.length !== end.length || begin.length > 1) {
     throw new Error(`crontab 的自动同步标记不成对或被其他安装器占用；请人工合并，不覆盖现有 crontab`);
   }
   const b = lines.findIndex((l) => trim(l) === CRON_BEGIN);
@@ -340,9 +370,10 @@ function installOrRemove(cfg, install) {
       const raw = spawnSync('crontab', ['-l'], {encoding: 'utf8', timeout: 5_000, windowsHide: true});
       if (!ok(raw) && !/no crontab/i.test(`${raw.stderr}\n${raw.stdout}`)) throw new Error('无法读取 crontab，未改动现有条目');
       const text = ok(raw) ? raw.stdout : '';
-      const project = canonicalUserPaths({...cfg, repo: marker.trim()});
+      // 仍按安装记录里的仓库重新校验路径，防止卸载时 --home 指向仓库内部而绕过保护。
+      canonicalUserPaths({...cfg, repo: marker.trim()});
       const keep = text.replace(/\r\n?/g, '\n');
-      const next = unchangedCrontab(keep, {...project, ownsCrontab: false});
+      const next = unchangedCrontab(keep);
       plan = {path: 'user-crontab', commands: next === keep.replace(/\r\n?/g, '\n') ? [] : [['crontab', ['-']]], input: next};
       existing = text;
     } else if (p.platform === 'win32') {
@@ -364,7 +395,8 @@ function installOrRemove(cfg, install) {
   }
   // 系统任务变更与备份的失败都向上抛出；执行前先记录旧配置的归档副本。
   if (!install && p.platform !== 'win32' && existing !== null) {
-    plan.archive = archiveOwned({name: 'uninstalled', contents: existing, protect: p.platform === 'linux' ? p.base : p.servicePath, backupRoot: p.base});
+    // Linux 的归档目标就在状态目录内，保护的是安装记录本身；不能把整个目录当成受保护文件。
+    plan.archive = archiveOwned({name: 'uninstalled', contents: existing, protect: p.platform === 'linux' ? p.marker : p.servicePath, backupRoot: p.base});
   }
   if (install && p.platform === 'darwin') {
     if (readFile(plan.path) !== plan.file) {
@@ -391,7 +423,6 @@ function installOrRemove(cfg, install) {
   }
   if (install && p.platform === 'linux') writeAtomic(p.marker, `${repo}\n`);
   if (!install && p.platform === 'linux') {
-    try { fs.unlinkSync(p.servicePath); } catch (e) { if (!missing(e)) throw e; }
     try { fs.unlinkSync(p.marker); } catch (e) { if (!missing(e)) throw e; }
   }
   return {platform: p.platform, dryRun: false, changed, ...(plan.path === 'user-crontab' ? {} : {path: p.path}), service: p.platform === 'linux' ? 'user-crontab' : p.platform === 'darwin' ? OWNER : TASK, ...(plan.archive ? {archive: plan.archive} : {})};
@@ -537,9 +568,8 @@ export function main(argv) {
     cfg = parseArgs(argv);
     if (cfg.help) { process.stdout.write(USAGE + '\n'); return 0; }
     if (cfg.command === 'sync') {
-      let p;
-      try { p = canonicalUserPaths(cfg); } catch (e) { return sync(cfg, pathsFor(cfg)) ? 0 : 1; }
-      return sync(cfg, p) ? 0 : 1;
+      // 路径校验失败（状态目录与仓库互相包含等）必须直接报错，不能退回 pathsFor 绕过保护。
+      return sync(cfg, canonicalUserPaths(cfg)) ? 0 : 1;
     }
     const result = cfg.command === 'status' ? status(cfg) : installOrRemove(cfg, cfg.command === 'install');
     if (cfg.command !== 'status') process.stdout.write(JSON.stringify(result) + '\n');

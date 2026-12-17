@@ -1,5 +1,9 @@
 """Local Windows DPAPI credential vault. Never log secret values. get is for program pipes only.
 
+Windows-only by construction: vault.dpapi is current-user DPAPI ciphertext produced by crypt32, so
+crypt() raises RuntimeError on macOS/Linux (the compatibility module credential_store.mjs does the
+same via a clear error). There is no cross-platform encryption backend; do not claim otherwise.
+
 check is LENIENT by default: missing/invalid env is reported in the output but does NOT fail the
 exit code, because this script is shared with the team repo where older registry.json files have no
 env field. Locally, use `check --strict-env` to enforce the four-value env completeness.
@@ -39,7 +43,7 @@ def key_token(identifier):
 class Blob(ctypes.Structure):
  _fields_=[('size',wintypes.DWORD),('data',ctypes.POINTER(ctypes.c_ubyte))]
 def crypt(data,decrypt=False):
- if os.name!='nt': raise RuntimeError('Windows current-user DPAPI required')
+ if os.name!='nt': raise RuntimeError(f'Windows current-user DPAPI required; credential_store.py supports Windows only (os.name={os.name})')
  buf=ctypes.create_string_buffer(data); source=Blob(len(data),ctypes.cast(buf,ctypes.POINTER(ctypes.c_ubyte))); dest=Blob()
  fn=ctypes.windll.crypt32.CryptUnprotectData if decrypt else ctypes.windll.crypt32.CryptProtectData
  if decrypt: ok=fn(ctypes.byref(source),None,None,None,None,1,ctypes.byref(dest))

@@ -1,5 +1,4 @@
 {
-  "$schema": "./local.schema.json",
   "host": {
     "name": "<host-name>",
     "user": "<host-user>",

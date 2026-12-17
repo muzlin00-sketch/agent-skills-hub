@@ -1,5 +1,4 @@
 {
-  "$schema": "./registry.schema.json",
   "version": 1,
   "description": "环境变量与本机配置的统一注册表：仓库内唯一真相源，config/env.example 与 config/local.example.json 由 tools/gen-config-templates.mjs 从这里派生，双语言读取内核（tools/lib/config.mjs 与 tools/lib/tool_paths.py）按同一份优先级取值。",
   "precedence": [
@@ -1047,7 +1046,7 @@
       "scope": "universal",
       "owners": [
         "skills/image-agent",
-        "skills/keyshot-pipeline"
+        "skills/video-gen-agent/subskills/keyshot-pipeline"
       ],
       "description": "图片成品归档目录"
     },

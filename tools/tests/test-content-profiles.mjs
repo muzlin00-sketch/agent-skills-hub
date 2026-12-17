@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const temp = realpathSync(mkdtempSync(path.join(tmpdir(), 'content-profiles-test-')));
-const keyshot = path.join(root, 'skills/keyshot-pipeline/scripts/build_keyshot_prompts.mjs');
+const keyshot = path.join(root, 'skills/video-gen-agent/subskills/keyshot-pipeline/scripts/build_keyshot_prompts.mjs');
 const stageNames = ['s1_composition.txt', 's2_cg_refine.txt', 's3_style_transfer.txt'];
 // Frozen after comparison with the pre-profile implementation. No Git/HEAD dependency.
 const legacyStageHashes = [
@@ -39,7 +39,7 @@ try {
   for (const text of ['日光海岸', '平面水彩', '平视海平线', '红色帆船', 'boat.png']) assert.ok(general.includes(text));
   const legacyOut = path.join(temp, 'legacy');
   run(keyshot, [...common, '--profile', 'legacy', '--out', legacyOut]);
-  const legacyStages = JSON.parse(readFileSync(path.join(root, 'skills/keyshot-pipeline/profiles/legacy.json'), 'utf8')).stages;
+  const legacyStages = JSON.parse(readFileSync(path.join(root, 'skills/video-gen-agent/subskills/keyshot-pipeline/profiles/legacy.json'), 'utf8')).stages;
   const context = { shot: '日光海岸', style: '平面水彩', elements: '平视海平线', anchors: '红色帆船', refHint: '（参考图：boat.png）' };
   stageNames.forEach((name, index) => {
     assert.equal(hash(legacyStages[name]), legacyStageHashes[index], `legacy template changed: ${name}`);

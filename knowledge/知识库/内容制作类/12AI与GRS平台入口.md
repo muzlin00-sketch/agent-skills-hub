@@ -1,7 +1,7 @@
 # 12AI 与 GRS 平台入口（官网 / 控制台 / API 基址 / 文档）
 
 > 领域：image、video、shared　权威等级：canonical（本页是**入口登记与真源指向**，不复制价格表与模型清单）
-> 相关技能：`image-agent`（生图）、`video-gen-agent`（视频）、`subagent-caller`（外部模型子代理）、`keyshot-pipeline`（关键镜头三阶段，含 GRS/12AI 分工）、`upstream-model-pricing`（实时目录与人民币计价）
+> 相关技能：`image-agent`（生图）、`video-gen-agent`（视频及关键镜头制作）、`upstream-model-pricing`（实时目录与人民币计价）
 > 核实时间：2026-12-07（各网页入口当日实测 HTTP 可达）。地址会变，**以实时目录与当期页面为准**：本页给的是「该去哪」，具体价格、额度、模型开通状态每次按下面第 4 节的真源现查。
 
 ## 1. 一句话分清四类地址
@@ -13,18 +13,18 @@
 | **网页入口**（官网） | 人：了解平台、找文档、找登录入口 | 本页 | 拿官网地址当 API 基址发请求 |
 | **控制台** | 人：登录、建/看 API Key、查额度与定价、看开通状态 | 本页 | 把控制台地址写进脚本的 `baseUrl` |
 | **API 基址** | 脚本：真正发 HTTP 请求的地址 | 配置键 `endpoints.*.base-url`（见 `config/registry.json`）+ 代码入口 `tools/lib/platform.mjs` 的 `PLATFORMS` | 把 API 基址当网页地址贴给用户，打开是 404 或一段 JSON |
-| **文档站** | 人与脚本：核对字段、上限、开通口径 | 各平台官方文档（下文逐条给入口） | 把文档页当成 API 能直接请求的端点 |
+| **文档站** | 人与脚本：核对字段、上限、开通口径 | 各平台官方文档（下文给入口） | 把文档页当成 API 能直接请求的端点 |
 
 判据只有一条：**要脚本发请求就用 API 基址，要人点开就用网页入口/控制台**。API 基址的主机通常不能当网页打开（GRS 两个 API 主机访问根路径返回 404 就是例子）。
 
 ## 2. 12AI（AI 中转网关：OpenAI / Anthropic / Gemini 兼容，后端是 New API）
 
-**是什么**：AI 模型中转平台，对外提供 OpenAI / Anthropic / Gemini 兼容的网关，以及统一异步任务接口。生图、视频与外部子代理三条能力共用同一把 `AI12_API_KEY`；同一把 key 也用于 DSH 的模型 provider。
+**是什么**：AI 模型中转平台，对外提供兼容网关与统一异步任务接口。生图、视频等各通道凭据按脚本配置读取。
 
 | 用途 | 地址 | 备注 |
 |---|---|---|
 | 官网 / 总入口 | https://new.12ai.org/ | 人访问；配置键 `endpoints.ai12.web-url`（环境变量 `AI12_WEB_URL`） |
-| 控制台 | https://api.12ai.org/console | New API 控制台：登录、API Key、额度、定价；根路径 https://api.12ai.org/ 打开也是控制台。配置键 `endpoints.ai12.console-url`（`AI12_CONSOLE_URL`） |
+| 控制台 | https://api.12ai.org/console | New API 控制台：登录与 API Key 管理；根路径 https://api.12ai.org/ 打开也是控制台。配置键 `endpoints.ai12.console-url`（`AI12_CONSOLE_URL`） |
 | API 基址（默认） | https://cdn.12ai.org | 脚本默认值；配置键 `endpoints.ai12.base-url`（`AI12_BASE_URL`） |
 | API 基址（直连） | https://api.12ai.org | CDN 不稳时用（视频脚本 `--direct`）；配置键 `endpoints.ai12.direct-base-url`（`AI12_DIRECT_BASE_URL`） |
 | API 文档 | https://doc.12ai.org/docs/… | 按页面分篇，如 `…/docs/api/async-video`、`…/docs/api/minimax-h3`、`…/docs/api/chat-completions` |
@@ -34,7 +34,6 @@
 **控制台里两个容易误读的显示**：
 
 - **「默认分组」不是 `default` 组**。建 Key 时不选分组，服务端绑定的是 `auto`（自动路由）；现行计费池全部按厂商划分（`openai-mix` / `google-mix` / `anthropic-mix` / `deepseek-official-discount` …），已无独立 `default` 池。所以模型卡片显示「OpenAI 混合」是 auto 命中 `openai-mix` 的结果，不是选错组（轮询表里没有 `openai-official-discount`，不会落到官方优惠组）。若 Key 绑死单一分组（如 `ClaudeCode-CC`），该组不在轮询表里属正常，价格按该组折算。
-- **USD / CNY / 充值价 三档同数值不是 bug**。站内是 1 元人民币充值兑换 1 美元额度（`usd_exchange_rate = 1`、`price = 1`），「充值价」按钮上有官方明文提示「充 ¥1 得 $1 额度」。口径与判据见[上游中转平台模型与人民币计价规范](../通用类/上游中转平台模型与人民币计价规范.md) §2.4 / §2.5。
 
 ## 3. GRS（Grsai，图片 / 视频 / 对话模型 API 聚合平台）
 
@@ -45,7 +44,7 @@
 | 官网（中文） | https://grsai.com/zh | 人访问；配置键 `endpoints.grs.web-url`（`GRS_WEB_URL`） |
 | 官网（英文） | https://grsai.com/ | 同一站点的英文入口 |
 | 镜像域名 | https://grsai.ai/ | 同一产品的另一域名，内容一致；配置键 `endpoints.grs.mirror-web-url`（`GRS_MIRROR_WEB_URL`），价格页回退也用它 |
-| 控制台 / dashboard | https://grsai.com/zh/dashboard | 登录、API Key、额度、定价。配置键 `endpoints.grs.console-url`（`GRS_CONSOLE_URL`） |
+| 控制台 / dashboard | https://grsai.com/zh/dashboard | 登录与 API Key 管理。配置键 `endpoints.grs.console-url`（`GRS_CONSOLE_URL`） |
 | API 文档 | 控制台内 `/documents/…` | 如 https://grsai.ai/dashboard/documents/gpt-image ；站内链接会以 `grsai.ai/dashboard/...` 形式出现 |
 | API 基址（国内节点，默认） | https://grsai.dakka.com.cn | 配置键 `endpoints.grs.base-url`（`GRS_BASE_URL`） |
 | API 基址（全球节点备用） | https://grsaiapi.com | 国内节点失败时换；配置键 `endpoints.grs.alt-base-url`（`GRS_ALT_BASE_URL`） |
@@ -63,8 +62,6 @@
 |---|---|
 | 某模型现在能不能用、单价多少、有什么档位 | `upstream-model-pricing` 的一键拉取（12AI `/api/pricing` + `/api/status`、GRS `/v1/models` + 官网价格页）与 `model_catalog` 实时目录（各脚本的 `--list-models`）；算价口径见[上游中转平台模型与人民币计价规范](../通用类/上游中转平台模型与人民币计价规范.md) |
 | 本账号组开通了哪些模型、哪些只是「目录有价」 | 脚本的 `--status` / `--list-models`（如 `ai12_video_call.mjs --status`、`image_call.mjs --list-models`）；要区分「未开通分组」与「管理员未定价的未就绪」用 `upstream-model-pricing` 的状态列（它拿带 key 的 `/v1/models` 做二次交叉过滤） |
-| 这把推理令牌累计花了多少钱 | `upstream-model-pricing --token-info`：`GET /api/usage/token/`（`total_used / 500000` = 元）与 `GET /v1/dashboard/billing/usage`（`total_usage / 100` = 元，精度到 ¥0.000001）双源交叉校验。推理令牌访问 `/api/user/self` 会 401，属正常 |
-| 某次调用的真实扣费 | 调前后各读一次 `/v1/dashboard/billing/usage` 的 `total_usage`，差值 ÷ 100；台账口径见规范 §4.2「账单差值验真法」 |
 | 登录、API Key、余额、充值、定价页 | 两家的控制台（上表） |
 | 接口字段、参数上限、错误码 | 各家官方文档（上表） |
 | 网页入口本身的地址 | 配置键 `endpoints.<平台>.web-url` / `endpoints.<平台>.console-url`，代码读 `tools/lib/platform.mjs` 的 `PLATFORMS.<平台>.webUrl()` / `.consoleUrl()` |

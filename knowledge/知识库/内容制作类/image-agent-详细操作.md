@@ -139,14 +139,14 @@ Get-Content -Raw prompt.txt | node "$env:USERPROFILE\.agents\skills\image-agent\
   `-m nano-banana-pro-stable`（apiName 对齐 GA 稳定版 `gemini-3-pro-image`，密钥走 `AI12_API_KEY`，脚本自动切换平台；12AI 上 `-preview` 与稳定版是两个独立渠道，`-preview` 已于 2026-06-25 官方关停）。
 - 12AI 任务偶发下载失败（仅返回 URL）：用
   `Invoke-WebRequest -Uri <url> -OutFile <path>` 手动下载即可，不影响生成结果。
-- 平台选择顺序建议（2026-11-30 定）：升维（构图稿/降维稿 → 高质感 CG）用 12AI `gemini-3-pro-image`，通道异常兜底 `nano-banana-pro-stable`；降维/转目标画风用 GRS `gpt-image-2-vip`。banana 系不再作升维默认；型号以实时 `--list-models` 为准，流程见 keyshot-pipeline。
+- 平台选择顺序建议（2026-11-30 定）：升维（构图稿/降维稿 → 高质感 CG）用 12AI `gemini-3-pro-image`，通道异常兜底 `nano-banana-pro-stable`；降维/转目标画风用 GRS `gpt-image-2-vip`。banana 系不再作升维默认；型号以实时 `--list-models` 为准，流程见 video-gen-agent/subskills/keyshot-pipeline。
 - 评审/分析副本：避免压到 <1MB 的糊图；原图 ≤5MB 直接用原图，仅 >5MB 时允许缩放
-  （统一用 `~/.agents/skills/subagent-caller/scripts/prep_review_image.ps1`）。
+  （需要看图或独立审稿时，可派会话原生 `subagent` 或调用对应图像技能）。
 - 归档卫生：生成图只保留确实使用的版本——定稿复制进 `public/` 即算使用；文档引用路径的
   迭代目录保留；废稿/中间迭代 img-xxx 目录不保留。项目内用
   `tools/cleanup_artifacts.ps1 -Root <artifacts> -DocsDir <docs> -PublicDir <public>`
   清理（先 dry-run 再 `-Apply`）；`$CODEX_HOME/tmp/` 用
-  `subagent-caller/scripts/cleanup_tmp.ps1` 定期清理。
+  清理项目临时文件按项目自己的产物清理流程处理。
 
 ## 参数逻辑来源
 

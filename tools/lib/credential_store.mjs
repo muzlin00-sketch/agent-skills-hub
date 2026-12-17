@@ -1,15 +1,16 @@
 import {execFileSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import {getConfig} from './config.mjs';
 
 // 本机凭据仓：vault.dpapi（git 外），结构为 {version, entries}。
-// Windows 走当前用户 DPAPI（经 PowerShell 调 System.Security.Cryptography.ProtectedData，免 entropy，
-// 与旧 Python 实现双向互读）；其他平台走 credential_store.py 的 Python 路径。
-// 不再依赖 PATH 上名为 python 的命令（开发主机没有），Windows 分支因此绕开 Python。
-const script=fileURLToPath(new URL('./credential_store.py',import.meta.url));
+// 密文是 Windows 当前用户 DPAPI 格式：本模块经 PowerShell 调
+// System.Security.Cryptography.ProtectedData（免 entropy），与 credential_store.py 的 ctypes 实现双向互读。
+// macOS/Linux 没有可用的解密后端（DPAPI 本身只在 Windows 存在）：vault 不存在时 get 仍返回空串，
+// vault 存在时 get/set 明确报错，不静默失败，也不假装经 Python 可以跨平台。
+// 元数据 registry.json 的投影规则必须与 credential_store.py 的 save() 保持一致。
+const VAULT_ENVS = ['local', 'private', 'company', 'cloud']; // 与 credential_store.py 的 ENVS 同步
 
 function isWindows() {
   return process.platform === 'win32';
@@ -108,6 +109,24 @@ function dpapiRegistryMeta() {
   }
 }
 
+/**
+ * 生成 registry.json 的元数据投影：不落 value；env 只保留枚举内的旧值（与 credential_store.py
+ * 的 save() 一致）；新条目 purpose 为空时沿用旧 purpose。纯函数，便于离线回归。
+ */
+export function projectRegistryEntries(vaultEntries, previousEntries) {
+  const entries = [];
+  for (const [id, e] of Object.entries(vaultEntries || {})) {
+    const row = {id, ...e};
+    delete row.value;
+    const prev = previousEntries.get(id) || {};
+    // env 是过期边界枚举；只保留已知取值，与 Python 的 `o.get('env') in ENVS` 一致。
+    if (VAULT_ENVS.includes(prev.env)) row.env = prev.env;
+    if (!row.purpose && prev.purpose) row.purpose = prev.purpose;
+    entries.push(row);
+  }
+  return entries;
+}
+
 function dpapiSaveVault(vault) {
   const root = credentialRoot();
   fs.mkdirSync(root, {recursive: true});
@@ -121,38 +140,14 @@ function dpapiSaveVault(vault) {
     if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
   }
   // 元数据（registry.json）与 Python 实现保持同一投影：不落任何密钥值。
-  const old = dpapiRegistryMeta();
-  const entries = [];
-  for (const [id, e] of Object.entries(vault.entries)) {
-    const row = {id, ...e};
-    delete row.value;
-    const prev = old.get(id) || {};
-    if (prev.env) row.env = prev.env;
-    if (!row.purpose && prev.purpose) row.purpose = prev.purpose;
-    entries.push(row);
-  }
+  const entries = projectRegistryEntries(vault.entries, dpapiRegistryMeta());
   fs.writeFileSync(metadataFile(), JSON.stringify({version: 1, entries}, null, 2), 'utf8');
 }
 
-// ---------------------------------------------------------------- 非 Windows：Python 路径
-
-export function resolveVaultPython(){
- const configured=getConfig('tools.python',{fallback:null});
- const isWin=process.platform==='win32';
- const dshHome=getConfig('paths.dsh-home',{fallback:null}) || path.join(os.homedir(),'.dsh');
- const bundled=path.join(dshHome,'dsh-runtimes','dsh-primary-runtime','dependencies','python',
-   isWin?'python.exe':path.join('bin','python3'));
- return process.env.AGENT_PYTHON || configured || (fs.existsSync(bundled)?bundled:(isWin?'python':'python3'));
-}
-
-function pythonGetCredential(id) {
-  const python=resolveVaultPython();
-  return execFileSync(python,[script,'get',id],{encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,PYTHONIOENCODING:'utf-8'}});
-}
-
-function pythonSetCredential(id, value, source) {
-  const python=resolveVaultPython();
-  return execFileSync(python,[script,'set',id,'--source',source],{input:String(value).trim(),encoding:'utf8',windowsHide:true,stdio:['pipe','pipe','pipe'],env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+function requireWindowsDpapi() {
+  if (!isWindows()) {
+    throw new Error(`Windows DPAPI 凭据库不支持当前平台（${process.platform}）：vault.dpapi 只能由 Windows 当前用户解密，macOS/Linux 未实现加密后端`);
+  }
 }
 
 // ---------------------------------------------------------------- 公共 API
@@ -161,21 +156,17 @@ function pythonSetCredential(id, value, source) {
 export function getCredential(id) {
   const file = vaultFile();
   if (!fs.existsSync(file)) return '';
-  if (isWindows()) {
-    const vault = dpapiLoadVault();
-    return String(vault.entries[id]?.value ?? '');
-  }
-  return pythonGetCredential(id);
+  requireWindowsDpapi();
+  const vault = dpapiLoadVault();
+  return String(vault.entries[id]?.value ?? '');
 }
 
 /** 写入/更新单个凭据；null、空串或纯空白内容抛出「凭据内容不能为空」。 */
 export function setCredential(id, value, source = 'cli') {
   if (!value || !String(value).trim()) throw new Error('凭据内容不能为空');
-  if (isWindows()) {
-    const vault = fs.existsSync(vaultFile()) ? dpapiLoadVault() : {version: 1, entries: {}};
-    vault.entries[id] = {value: String(value).trim(), source, purpose: '', kind: 'secret'};
-    dpapiSaveVault(vault);
-    return 'stored';
-  }
-  return pythonSetCredential(id, value, source);
+  requireWindowsDpapi();
+  const vault = fs.existsSync(vaultFile()) ? dpapiLoadVault() : {version: 1, entries: {}};
+  vault.entries[id] = {value: String(value).trim(), source, purpose: '', kind: 'secret'};
+  dpapiSaveVault(vault);
+  return 'stored';
 }

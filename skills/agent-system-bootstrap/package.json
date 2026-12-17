@@ -30,7 +30,6 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "test": "node --test tests/e2e.test.mjs",
     "scan": "node scripts/scan-existing.mjs",
     "init": "node scripts/init-scaffold.mjs",
     "package": "node scripts/package-release.mjs"
