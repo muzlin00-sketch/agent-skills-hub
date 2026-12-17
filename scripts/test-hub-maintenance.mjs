@@ -135,8 +135,18 @@ function isLinkTo(entry, target) {
     // 目录链接在 Windows 上可能是 junction；lstat 的 isSymbolicLink() 在部分
     // Node/runner 组合上并不为 junction 返回 true。这里改用解析后的真实路径判定：
     // 只有链接/junction 才能让 entry 解析到另一个目录 target，实体副本不会通过。
-    return path.resolve(fs.realpathSync(entry)).toLowerCase() === path.resolve(fs.realpathSync(target)).toLowerCase();
-  } catch {
+    const actual = path.resolve(fs.realpathSync(entry)).toLowerCase();
+    const expected = path.resolve(fs.realpathSync(target)).toLowerCase();
+    if (actual !== expected && process.env.DEBUG_LINK) {
+      let lstat = '';
+      try { const st = fs.lstatSync(entry); lstat = `isSymlink=${st.isSymbolicLink()} isDir=${st.isDirectory()}`; } catch (e) { lstat = `lstat_error=${e.code || e.message}`; }
+      let readlink = '';
+      try { readlink = fs.readlinkSync(entry); } catch (e) { readlink = `readlink_error=${e.code || e.message}`; }
+      process.stdout.write(`[isLinkTo] mismatch entry=${entry} target=${target} actual=${actual} expected=${expected} ${lstat} readlink=${readlink}\n`);
+    }
+    return actual === expected;
+  } catch (e) {
+    if (process.env.DEBUG_LINK) process.stdout.write(`[isLinkTo] error entry=${entry} target=${target} error=${e.code || e.message}\n`);
     return false;
   }
 }
