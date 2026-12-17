@@ -165,8 +165,11 @@ function main() {
         failed.push(label);
         console.log(`✗ ${label}`);
         // 失败时保留足够的尾部输出：测试套件常在末尾列出全部失败用例与断言详情，
-        // 只留 6 行会把真正的失败名/期望值截掉（CI 上尤其难排查）。
-        const detail = ((r.stderr || '') + (r.stdout || '')).trim().split('\n').filter(Boolean).slice(-40);
+        // 只留 6 行会把真正的失败名/期望值截掉（CI 上尤其难排查）。stderr 与 stdout
+        // 分开取尾部，避免较长的 stdout 把错误栈挤出窗口。
+        const errLines = (r.stderr || '').trim().split('\n').filter(Boolean);
+        const outLines = (r.stdout || '').trim().split('\n').filter(Boolean);
+        const detail = [...errLines.slice(-20), ...outLines.slice(-20)];
         for (const line of detail) console.log(`    ${line}`);
       }
     }
